@@ -60,6 +60,9 @@ main{width:min(1500px,calc(100% - 24px));margin:0 auto 30px}
 .share-box{background:#eef9ff;border:2px solid #86c5eb;border-radius:12px;padding:14px;margin-top:10px}
 .share-url-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .share-url-row input{flex:1;min-width:220px;padding:9px;border:1px solid #86c5eb;border-radius:8px;background:white;font-size:.86rem}
+.welcome-choices{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:16px 0}
+.existing-url-box{background:#fff4d8;border:2px dashed #c98242;border-radius:14px;padding:14px;margin-top:12px;text-align:left}
+.existing-url-box textarea{width:100%;min-height:74px;padding:9px;border:1px solid #d5b27c;border-radius:8px;resize:vertical;background:white;margin-top:6px}
 .badge{display:inline-block;background:#087bd5;color:white;padding:3px 9px;border-radius:999px;font-size:.78rem;font-weight:800}
 .table-wrap{max-height:55vh;overflow:auto;border:1px solid #e4c79d;border-radius:10px}
 .prize-table{border-collapse:collapse;width:100%;background:white}
@@ -235,6 +238,24 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
 </main>
 <footer>PALABUNUTAN! · A classroom-friendly digital bunot-bunot game · Made for the big screen 🐱</footer>
 
+<div class="overlay" id="welcomeOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="welcomeHeading">
+    <h2 id="welcomeHeading">🐱 Welcome to PALABUNUTAN!</h2>
+    <p>How would you like to start today?</p>
+    <div class="welcome-choices">
+      <button class="primary" id="welcomeCreateNewBtn" type="button">✨ Create New</button>
+      <button class="yellow" id="welcomeExistingUrlBtn" type="button">🔗 Continue with Existing URL</button>
+    </div>
+    <div class="existing-url-box" id="existingUrlBox" hidden>
+      <label for="pasteExistingUrlInput" style="font-weight:800;color:#743a17;display:block">Paste Existing Game URL:</label>
+      <textarea id="pasteExistingUrlInput" placeholder="Paste your full https://...#game=... URL or #game=... link here"></textarea>
+      <div class="modal-actions" style="margin-top:10px;justify-content:flex-end">
+        <button class="green small" id="loadExistingUrlBtn" type="button">Load Existing URL</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="overlay" id="revealOverlay" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="revealHeading">
     <button class="close-x" id="closeRevealX" type="button" aria-label="Close">×</button>
@@ -301,18 +322,24 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     return JSON.parse(new TextDecoder().decode(bytes));
   }
 
-  function checkSharedUrl() {
-    const hash = window.location.hash || "";
-    const match = hash.match(/#game=([A-Za-z0-9\-_]+)/);
+  function parseGameLinkString(rawLink) {
+    const trimmed = String(rawLink || "").trim();
+    const match = trimmed.match(/#game=([A-Za-z0-9\-_]+)/) || trimmed.match(/^game=([A-Za-z0-9\-_]+)$/) || trimmed.match(/^([A-Za-z0-9\-_]{12,})$/);
     if (!match) return null;
     try {
       const data = decodePayload(match[1]);
       if (!data || typeof data.exp !== "number" || !Array.isArray(data.prizes)) return { invalid: true };
       if (Date.now() > data.exp) return { expired: true, exp: data.exp };
-      return { valid: true, token: match[1].slice(0, 24), data };
+      return { valid: true, token: match[1].slice(0, 24), fullHash: `#game=${match[1]}`, data };
     } catch (e) {
       return { invalid: true };
     }
+  }
+
+  function checkSharedUrl() {
+    const hash = window.location.hash || "";
+    if (!hash.includes("#game=")) return null;
+    return parseGameLinkString(hash);
   }
 
   function loadState(storageKey = STORAGE_KEY) {
@@ -445,7 +472,6 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
       return;
     }
 
-    // Parse TSV/CSV respecting quoted multiline cells from Excel/Google Sheets
     const rows = [];
     let currentRow = [];
     let currentCell = "";
@@ -490,7 +516,6 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
       rows.push(currentRow);
     }
 
-    // Remove trailing completely empty rows
     while (rows.length && rows[rows.length - 1].every(c => c.trim() === "")) {
       rows.pop();
     }
@@ -500,7 +525,6 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
       return;
     }
 
-    // Skip optional header row like "Number | Prize"
     let startIdx = 0;
     const firstCol0 = (rows[0][0] || "").trim().toLowerCase();
     const firstCol1 = (rows[0][1] || "").trim().toLowerCase();
@@ -508,7 +532,6 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
       startIdx = 1;
     }
 
-    // Detect if 2-column (Number + Prize) vs 1-column list
     const dataRows = rows.slice(startIdx);
     const isTwoColumn = dataRows.some(r => r.length >= 2 && /^\d{1,3}$/.test(r[0].trim()));
 
@@ -680,6 +703,53 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     toast("Number boxes shuffled. Prize assignments did not change.");
   }
 
+  // Welcome modal handlers
+  $("welcomeCreateNewBtn").addEventListener("click", () => {
+    activeStorageKey = STORAGE_KEY;
+    state = {
+      title: "PALABUNUTAN!",
+      subtitle: "Mimi's Sari-Sari Store · Pick Your Lucky Number!",
+      password: state.password || "1234",
+      prizes: defaultPrizes.slice(),
+      picked: []
+    };
+    visibleOrder = Array.from({ length: TOTAL }, (_, i) => i + 1);
+    focusedNumber = null;
+    $("lastPick").textContent = "No number picked yet.";
+    saveState();
+    applyTitle();
+    renderBoard();
+    $("welcomeOverlay").hidden = true;
+    toast("Started a new Palabunutan game!");
+  });
+
+  $("welcomeExistingUrlBtn").addEventListener("click", () => {
+    const box = $("existingUrlBox");
+    box.hidden = !box.hidden;
+    if (!box.hidden) {
+      setTimeout(() => $("pasteExistingUrlInput").focus(), 50);
+    }
+  });
+
+  $("loadExistingUrlBtn").addEventListener("click", () => {
+    const parsed = parseGameLinkString($("pasteExistingUrlInput").value);
+    if (!parsed) {
+      toast("Please paste a valid Palabunutan URL containing #game=...");
+      return;
+    }
+    if (parsed.invalid) {
+      toast("That link appears invalid or corrupted.");
+      return;
+    }
+    if (parsed.expired) {
+      toast("This 360-day link has expired.");
+      return;
+    }
+    window.location.hash = parsed.fullHash;
+    $("welcomeOverlay").hidden = true;
+    openSharedGate(parsed);
+  });
+
   // Event Listeners
   $("startBtn").addEventListener("click", () => {
     $("boardPanel").scrollIntoView({ behavior: "smooth" });
@@ -836,7 +906,28 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
   $("revealOverlay").addEventListener("click", e => { if (e.target === $("revealOverlay")) closeReveal(); });
   $("confirmOverlay").addEventListener("click", e => { if (e.target === $("confirmOverlay")) $("confirmOverlay").hidden = true; });
 
-  // Shared URL password gate handler
+  function openSharedGate(sharedCheck) {
+    if (sharedCheck.expired) {
+      $("sharedGateHeading").textContent = "⏳ Link Expired";
+      $("sharedGateDesc").textContent = "This 360-day Palabunutan link has expired. Ask the administrator to generate a new link.";
+      $("sharedGatePassword").hidden = true;
+      $("sharedGateUnlockBtn").hidden = true;
+      $("sharedGateExpiry").textContent = "";
+      $("sharedGateOverlay").hidden = false;
+      return;
+    }
+    pendingSharedPayload = sharedCheck;
+    $("sharedGateHeading").textContent = "🔐 Protected Game Link";
+    $("sharedGateDesc").textContent = "This unique Palabunutan link is password-protected. Enter the password set by the administrator to open it.";
+    $("sharedGatePassword").hidden = false;
+    $("sharedGateUnlockBtn").hidden = false;
+    $("sharedGatePassword").value = "";
+    const expDate = new Date(sharedCheck.data.exp).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+    $("sharedGateExpiry").textContent = `Valid until ${expDate}.`;
+    $("sharedGateOverlay").hidden = false;
+    setTimeout(() => $("sharedGatePassword").focus(), 50);
+  }
+
   function handleSharedUnlock() {
     if (!pendingSharedPayload) return;
     const entered = $("sharedGatePassword").value;
@@ -872,7 +963,7 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
       if (!$("confirmOverlay").hidden) $("confirmOverlay").hidden = true;
       return;
     }
-    if (!$("revealOverlay").hidden || !$("confirmOverlay").hidden || !$("sharedGateOverlay").hidden) return;
+    if (!$("revealOverlay").hidden || !$("confirmOverlay").hidden || !$("sharedGateOverlay").hidden || !$("welcomeOverlay").hidden) return;
     const active = document.activeElement;
     if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT")) return;
     if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Enter"].includes(e.key)) return;
@@ -893,28 +984,21 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
   });
 
   // Initialize app
-  const sharedCheck = checkSharedUrl();
-  if (sharedCheck) {
-    if (sharedCheck.expired) {
-      $("sharedGateHeading").textContent = "⏳ Link Expired";
-      $("sharedGateDesc").textContent = "This 360-day Palabunutan link has expired. Ask the administrator to generate a new link.";
-      $("sharedGatePassword").hidden = true;
-      $("sharedGateUnlockBtn").hidden = true;
-      $("sharedGateOverlay").hidden = false;
-    } else if (sharedCheck.invalid) {
-      toast("Invalid shared game link. Loaded default board.");
-    } else if (sharedCheck.valid) {
-      pendingSharedPayload = sharedCheck;
-      const expDate = new Date(sharedCheck.data.exp).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
-      $("sharedGateExpiry").textContent = `Valid until ${expDate}.`;
-      $("sharedGateOverlay").hidden = false;
-      setTimeout(() => $("sharedGatePassword").focus(), 50);
-    }
-  }
-
   applyTitle();
   updateStats();
   renderBoard();
+
+  const sharedCheck = checkSharedUrl();
+  if (sharedCheck) {
+    if (sharedCheck.invalid) {
+      toast("Invalid shared game link. Loaded default board.");
+      $("welcomeOverlay").hidden = false;
+    } else {
+      openSharedGate(sharedCheck);
+    }
+  } else {
+    $("welcomeOverlay").hidden = false;
+  }
 })();
 </script>
 </body>
