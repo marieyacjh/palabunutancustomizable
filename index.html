@@ -146,12 +146,12 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
   <section class="panel" id="adminPanel" hidden>
     <h2>🔐 Admin Settings</h2>
     <div id="adminLogin">
-      <p>Enter the administrator password to edit the game.</p>
+      <p>Enter the administrator passcode to edit the game.</p>
       <div style="display:flex;gap:8px;max-width:420px">
-        <input id="adminPasswordInput" type="password" placeholder="Admin password" autocomplete="current-password" style="flex:1">
+        <input id="adminPasswordInput" type="password" placeholder="Admin passcode" autocomplete="current-password" style="flex:1">
         <button class="primary" id="loginBtn" type="button">Unlock</button>
       </div>
-      <p class="hint">Initial password: <b>1234</b>. Change it after your first login. This simple password gate prevents casual access; it is not high-security protection.</p>
+      <p class="hint">Default passcode hint: ❤️ · Change it in Game Settings after unlocking.</p>
     </div>
     <div id="adminContent" hidden>
       <div class="toolbar" style="padding:0;border:0;box-shadow:none;justify-content:flex-start">
@@ -186,11 +186,19 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
       <div id="shareEditor" hidden>
         <h3>🔗 Generate 360-Day Unique Game URL</h3>
         <p class="hint">
-          Create a unique, password-protected link containing your current game title, subtitle, and all 360 prize assignments. The link remains valid for <b>360 days</b> from generation and requires your current admin password to open.
+          Set a password for this unique link and generate a URL valid for <b>360 days</b> containing your current game title, subtitle, and all 360 prize assignments.
         </p>
         <div class="share-box">
-          <div><span class="badge">Valid for 360 Days</span> <span class="hint" id="shareExpiryText">Click generate to create your unique link.</span></div>
-          <div style="margin-top:10px">
+          <div style="margin-bottom:10px">
+            <span class="badge">Valid for 360 Days</span>
+            <span class="hint" id="shareExpiryText">Set a URL password below and click generate.</span>
+          </div>
+          <label class="field" style="max-width:360px">
+            Password for this Unique URL
+            <input id="shareUrlPasswordInput" type="password" placeholder="Set password for the generated URL (optional)">
+          </label>
+          <p class="hint" style="margin:0 0 10px">Leave blank to use your current admin passcode.</p>
+          <div>
             <button class="primary" id="generateLinkBtn" type="button">✨ Generate 360-Day Unique URL</button>
           </div>
           <div class="share-url-row" id="shareUrlContainer" hidden>
@@ -203,20 +211,20 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
         </div>
       </div>
       <div id="settingsEditor" hidden>
-        <h3>Game Appearance & Password</h3>
+        <h3>Game Appearance & Passcode</h3>
         <div class="admin-grid">
           <label class="field">Game title<input id="titleInput" maxlength="60" placeholder="PALABUNUTAN!"></label>
           <label class="field">Subtitle<input id="subtitleInput" maxlength="100" placeholder="Pick Your Lucky Number!"></label>
         </div>
         <button class="primary" id="saveTitleBtn" type="button">Save Game Title</button>
         <hr style="border:0;border-top:1px solid #e3c99f;margin:18px 0">
-        <h3>Change Administrator Password</h3>
+        <h3>Change Administrator Passcode</h3>
         <div class="admin-grid">
-          <label class="field">Current password<input id="currentPassword" type="password"></label>
-          <label class="field">New password<input id="newPassword" type="password"></label>
-          <label class="field">Confirm new password<input id="confirmPassword" type="password"></label>
+          <label class="field">Current passcode<input id="currentPassword" type="password"></label>
+          <label class="field">New passcode<input id="newPassword" type="password"></label>
+          <label class="field">Confirm new passcode<input id="confirmPassword" type="password"></label>
         </div>
-        <button class="primary" id="changePasswordBtn" type="button">Change Password</button>
+        <button class="primary" id="changePasswordBtn" type="button">Change Passcode</button>
         <hr style="border:0;border-top:1px solid #e3c99f;margin:18px 0">
         <h3>Game Progress</h3>
         <p class="hint">Resetting makes all 360 numbers available again. It does not delete the prize assignments or title.</p>
@@ -297,6 +305,7 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
   const TOTAL = 360;
   const STORAGE_KEY = "palabunutan_mimi_v1";
   const DEFAULT_PRIZE = "Prize to be announced!";
+  const DEFAULT_PASSCODE = "143";
   const DAYS_360_MS = 360 * 24 * 60 * 60 * 1000;
   const $ = id => document.getElementById(id);
   const defaultPrizes = Array.from({ length: TOTAL }, () => "");
@@ -350,8 +359,8 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
         return {
           title: typeof saved.title === "string" ? saved.title : "PALABUNUTAN!",
           subtitle: typeof saved.subtitle === "string" ? saved.subtitle : "Mimi's Sari-Sari Store · Pick Your Lucky Number!",
-          password: typeof saved.password === "string" ? saved.password : "1234",
-          prizes: Array.from({ length: TOTAL }, (_, i) => String((saved.prizes && saved.prizes[i]) ?? "")),
+          password: typeof saved.password === "string" ? saved.password : DEFAULT_PASSCODE,
+          prizes: Array.isArray(saved.prizes) ? Array.from({ length: TOTAL }, (_, i) => String((saved.prizes && saved.prizes[i]) ?? "")) : defaultPrizes.slice(),
           picked: Array.isArray(saved.picked) ? saved.picked.filter(n => Number.isInteger(n) && n >= 1 && n <= TOTAL) : []
         };
       }
@@ -361,7 +370,7 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     return {
       title: "PALABUNUTAN!",
       subtitle: "Mimi's Sari-Sari Store · Pick Your Lucky Number!",
-      password: "1234",
+      password: DEFAULT_PASSCODE,
       prizes: defaultPrizes.slice(),
       picked: []
     };
@@ -560,13 +569,15 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
   }
 
   function generate360DayUrl() {
+    const customUrlPass = $("shareUrlPasswordInput").value.trim();
+    const effectiveUrlPassword = customUrlPass || state.password;
     const exp = Date.now() + DAYS_360_MS;
     const payload = {
       v: 1,
       exp,
       title: state.title,
       subtitle: state.subtitle,
-      password: state.password,
+      password: effectiveUrlPassword,
       prizes: state.prizes
     };
     const encoded = encodePayload(payload);
@@ -576,7 +587,7 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     $("generatedUrlInput").value = fullUrl;
     $("shareUrlContainer").hidden = false;
     const expDate = new Date(exp).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
-    $("shareExpiryText").textContent = `Expires on ${expDate} (360 days from now).`;
+    $("shareExpiryText").textContent = `Password set · Expires on ${expDate} (360 days from now).`;
     $("fileHostWarning").hidden = window.location.protocol !== "file:";
     toast("360-day unique URL generated!");
   }
@@ -633,10 +644,11 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
       renderPrizeEditor();
       $("titleInput").value = state.title;
       $("subtitleInput").value = state.subtitle;
+      $("shareUrlPasswordInput").value = "";
       showAdminTab("prizes");
       toast("Admin settings unlocked.");
     } else {
-      toast("Incorrect password. Please try again.");
+      toast("Incorrect passcode. Hint: ❤️");
       $("adminPasswordInput").select();
     }
   }
@@ -706,21 +718,25 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
   // Welcome modal handlers
   $("welcomeCreateNewBtn").addEventListener("click", () => {
     activeStorageKey = STORAGE_KEY;
+    adminUnlocked = false;
     state = {
       title: "PALABUNUTAN!",
       subtitle: "Mimi's Sari-Sari Store · Pick Your Lucky Number!",
-      password: state.password || "1234",
+      password: DEFAULT_PASSCODE,
       prizes: defaultPrizes.slice(),
       picked: []
     };
     visibleOrder = Array.from({ length: TOTAL }, (_, i) => i + 1);
     focusedNumber = null;
     $("lastPick").textContent = "No number picked yet.";
+    $("shareUrlContainer").hidden = true;
+    $("generatedUrlInput").value = "";
+    $("shareUrlPasswordInput").value = "";
     saveState();
     applyTitle();
     renderBoard();
     $("welcomeOverlay").hidden = true;
-    toast("Started a new Palabunutan game!");
+    toast("Created a new game list! Default passcode hint: ❤️");
   });
 
   $("welcomeExistingUrlBtn").addEventListener("click", () => {
@@ -815,21 +831,21 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     const newPass = $("newPassword").value;
     const confirm = $("confirmPassword").value;
     if (current !== state.password) {
-      toast("Current password is incorrect.");
+      toast("Current passcode is incorrect.");
       return;
     }
-    if (newPass.length < 4) {
-      toast("New password must be at least 4 characters.");
+    if (newPass.length < 1) {
+      toast("Enter a new passcode.");
       return;
     }
     if (newPass !== confirm) {
-      toast("New passwords do not match.");
+      toast("New passcodes do not match.");
       return;
     }
     state.password = newPass;
     saveState();
     $("currentPassword").value = $("newPassword").value = $("confirmPassword").value = "";
-    toast("Administrator password changed.");
+    toast("Administrator passcode changed.");
   });
 
   $("resetGameBtn").addEventListener("click", () => {
