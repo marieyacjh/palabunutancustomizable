@@ -33,8 +33,10 @@ main{width:min(1500px,calc(100% - 24px));margin:0 auto 30px}
 .stat{background:#fff0c6;border:2px dashed #d99b42;border-radius:12px;text-align:center;padding:9px}
 .stat b{display:block;font-size:clamp(1.25rem,3vw,2rem);color:#075eb6}
 .stat span{font-size:.86rem;font-weight:800}
-.game-layout{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;align-items:start}
-.board-panel{background:#fffaf0;border:4px solid #a85c27;border-radius:18px;padding:13px;box-shadow:var(--shadow)}
+.game-layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px;align-items:start}
+.game-layout.single-col{grid-template-columns:minmax(0,1fr)}
+.main-stage{min-width:0}
+.board-panel{background:#fffaf0;border:4px solid #a85c27;border-radius:18px;padding:13px;box-shadow:var(--shadow);margin-bottom:13px}
 .section-title{margin:0 0 10px;color:#743a17;font-size:1.2rem}
 .board-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .board-tools input{min-width:130px;flex:1}
@@ -45,13 +47,16 @@ main{width:min(1500px,calc(100% - 24px));margin:0 auto 30px}
 .number.selected:after{content:"✓";position:absolute;right:3px;top:0;color:#16844a;font-size:.8em}
 .number.focused{outline:4px solid #087bd5;outline-offset:1px}
 .side-panel{display:flex;flex-direction:column;gap:12px}
-.store-card{background:linear-gradient(#ffe8b2,#ffc86b);border:3px solid #a85c27;border-radius:17px;padding:12px;text-align:center;box-shadow:var(--shadow)}
-.cat{font-size:68px;line-height:1.1}
-.snacks{font-size:2rem;line-height:1.6;letter-spacing:4px}
-.store-card p{margin:5px 0;font-weight:800}
+.history-card{background:linear-gradient(#fff9ea,#ffe7b3);border:3px solid #a85c27;border-radius:17px;padding:14px;box-shadow:var(--shadow)}
+.history-card h2{margin:0 0 6px;color:#743a17;font-size:1.15rem;text-align:center}
+.history-list{max-height:58vh;overflow:auto;display:flex;flex-direction:column;gap:7px;margin-top:8px;padding-right:2px}
+.history-item{background:white;border:2px solid #e6be82;border-radius:10px;padding:8px 10px;display:flex;align-items:center;gap:9px;text-align:left}
+.history-num{background:#087bd5;color:white;font-weight:900;border-radius:8px;padding:4px 8px;font-size:.9rem;flex-shrink:0}
+.history-prize{font-weight:800;color:#57351e;font-size:.92rem;overflow-wrap:anywhere}
+.history-empty{text-align:center;color:#79502e;font-size:.9rem;padding:16px 8px;background:#fff4d8;border:2px dashed #d99b42;border-radius:10px}
 .hint{font-size:.9rem;color:#79502e;line-height:1.4}
 .panel h2{margin:0 0 12px;color:#075eb6}
-.panel[hidden],.modal[hidden],.overlay[hidden]{display:none!important}
+.panel[hidden],.board-panel[hidden],.modal[hidden],.overlay[hidden]{display:none!important}
 .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .field{display:flex;flex-direction:column;gap:5px;margin-bottom:9px;font-weight:800;font-size:.92rem}
 .field input,.field textarea{width:100%}
@@ -84,8 +89,8 @@ main{width:min(1500px,calc(100% - 24px));margin:0 auto 30px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#2f261e;color:white;padding:10px 16px;border-radius:10px;z-index:150;box-shadow:var(--shadow);display:none}
 footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.85rem}
 .fullscreen-note{font-size:.8rem;color:#79502e}
-@media(max-width:950px){.game-layout{grid-template-columns:1fr}.side-panel{display:grid;grid-template-columns:1fr 1fr}.number-board{grid-template-columns:repeat(10,minmax(0,1fr))}}
-@media(max-width:600px){.header-inner{padding:10px}.stats{grid-template-columns:repeat(2,1fr)}.number-board{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.side-panel{grid-template-columns:1fr}.admin-grid{grid-template-columns:1fr}.prize-grid{grid-template-columns:repeat(3,1fr)}.toolbar button{flex:1}.board-tools button{flex:1}}
+@media(max-width:950px){.game-layout{grid-template-columns:1fr}.number-board{grid-template-columns:repeat(10,minmax(0,1fr))}}
+@media(max-width:600px){.header-inner{padding:10px}.stats{grid-template-columns:repeat(2,1fr)}.number-board{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.admin-grid{grid-template-columns:1fr}.prize-grid{grid-template-columns:repeat(3,1fr)}.toolbar button{flex:1}.board-tools button{flex:1}}
 @media print{body{background:white}.toolbar,.side-panel,footer{display:none}.game-layout{display:block}.board-panel{box-shadow:none}.number-board{max-height:none;overflow:visible}}
 </style>
 </head>
@@ -99,8 +104,8 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
 </header>
 <main>
   <section class="toolbar" aria-label="Game controls">
-    <button class="primary" id="startBtn" type="button">▶ Start / Play</button>
-    <button class="yellow" id="sheetBtn" type="button">🎁 View Prize Sheet</button>
+    <button class="primary" id="digitalNumBtn" type="button">🎟️ Digital Number</button>
+    <button class="yellow" id="sheetBtn" type="button">🎁 Prize Sheet</button>
     <button class="light" id="fullscreenBtn" type="button">⛶ Full Screen</button>
     <button class="light" id="adminBtn" type="button">⚙ Admin Settings</button>
   </section>
@@ -110,48 +115,43 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     <div class="stat"><b id="remainingCount">360</b><span>Numbers Remaining</span></div>
     <div class="stat"><b id="assignedCount">0</b><span>Prize Assignments</span></div>
   </section>
-  <div class="game-layout">
-    <section class="board-panel" id="boardPanel">
-      <h2 class="section-title">🎟️ Choose a Number — 001 to 360</h2>
-      <div class="board-tools">
-        <input id="searchNumber" type="number" min="1" max="360" placeholder="Search number (1–360)" aria-label="Search number">
-        <button class="light small" id="searchBtn" type="button">Find</button>
-        <button class="light small" id="shuffleBtn" type="button">🔀 Shuffle</button>
-        <button class="light small" id="clearSearchBtn" type="button">Show All</button>
-      </div>
-      <div class="number-board" id="numberBoard" aria-label="360 numbered game board"></div>
-      <p class="fullscreen-note">Teacher-operated game: students choose a number aloud; the teacher selects it on the screen. Already-picked numbers are marked ✓.</p>
-    </section>
+  <div class="game-layout" id="gameLayout">
+    <div class="main-stage">
+      <section class="board-panel" id="boardPanel" hidden>
+        <h2 class="section-title">🎟️ Digital Number — 001 to 360</h2>
+        <div class="board-tools">
+          <input id="searchNumber" type="number" min="1" max="360" placeholder="Search number (1–360)" aria-label="Search number">
+          <button class="light small" id="searchBtn" type="button">Find</button>
+          <button class="light small" id="shuffleBtn" type="button">🔀 Shuffle</button>
+          <button class="light small" id="clearSearchBtn" type="button">Show All</button>
+        </div>
+        <div class="number-board" id="numberBoard" aria-label="360 numbered game board"></div>
+        <p class="fullscreen-note">Teacher-operated game: students choose a number aloud; the teacher selects it on the screen. Already-picked numbers are marked ✓.</p>
+      </section>
+      <section class="panel" id="prizeSheetPanel" hidden>
+        <h2>🎁 Prize Sheet — All 360 Numbers</h2>
+        <p class="hint">This is the digital bunutan reference sheet. The prize assigned to each number is the prize revealed when that number is picked.</p>
+        <div class="prize-grid" id="prizeGrid"></div>
+      </section>
+    </div>
     <aside class="side-panel">
-      <div class="store-card">
-        <div class="cat">🐱</div>
-        <h2 style="margin:4px 0;color:#743a17">Welcome to Mimi's!</h2>
-        <div class="snacks">🍬 🍪 🍟</div>
-        <p>Chips · Cookies · Candy · Sweets & More!</p>
-        <p class="hint">Pick your lucky number and let's see what you get!</p>
-      </div>
-      <div class="store-card">
-        <h2 style="margin:0;color:#743a17">Bunot-Bunot Board</h2>
-        <div style="font-size:46px;margin:8px">🎁 🎉 🎁</div>
-        <p id="lastPick">No number picked yet.</p>
-        <p class="hint">Every number has one fixed prize. Good luck!</p>
+      <div class="history-card">
+        <h2>📜 Number & Prize History</h2>
+        <p class="hint" style="text-align:center;margin:0 0 6px">Latest picked numbers and revealed prizes</p>
+        <div class="history-list" id="historyList">
+          <div class="history-empty">No numbers picked yet.<br>Click <b>Digital Number</b> to start picking!</div>
+        </div>
       </div>
     </aside>
   </div>
-  <section class="panel" id="prizeSheetPanel" hidden>
-    <h2>🎁 Prize Sheet — All 360 Numbers</h2>
-    <p class="hint">This is the digital bunutan reference sheet. The prize assigned to each number is the prize revealed when that number is picked.</p>
-    <div class="prize-grid" id="prizeGrid"></div>
-  </section>
   <section class="panel" id="adminPanel" hidden>
     <h2>🔐 Admin Settings</h2>
     <div id="adminLogin">
-      <p>Enter the administrator passcode to edit the game.</p>
+      <p>Enter the administrator password to edit the game.</p>
       <div style="display:flex;gap:8px;max-width:420px">
-        <input id="adminPasswordInput" type="password" placeholder="Admin passcode" autocomplete="current-password" style="flex:1">
+        <input id="adminPasswordInput" type="password" placeholder="Admin password" autocomplete="current-password" style="flex:1">
         <button class="primary" id="loginBtn" type="button">Unlock</button>
       </div>
-      <p class="hint">Default passcode hint: ❤️ · Change it in Game Settings after unlocking.</p>
     </div>
     <div id="adminContent" hidden>
       <div class="toolbar" style="padding:0;border:0;box-shadow:none;justify-content:flex-start">
@@ -197,7 +197,7 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
             Password for this Unique URL
             <input id="shareUrlPasswordInput" type="password" placeholder="Set password for the generated URL (optional)">
           </label>
-          <p class="hint" style="margin:0 0 10px">Leave blank to use your current admin passcode.</p>
+          <p class="hint" style="margin:0 0 10px">Leave blank to use the default administrator password.</p>
           <div>
             <button class="primary" id="generateLinkBtn" type="button">✨ Generate 360-Day Unique URL</button>
           </div>
@@ -211,23 +211,15 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
         </div>
       </div>
       <div id="settingsEditor" hidden>
-        <h3>Game Appearance & Passcode</h3>
+        <h3>Game Appearance</h3>
         <div class="admin-grid">
           <label class="field">Game title<input id="titleInput" maxlength="60" placeholder="PALABUNUTAN!"></label>
           <label class="field">Subtitle<input id="subtitleInput" maxlength="100" placeholder="Pick Your Lucky Number!"></label>
         </div>
         <button class="primary" id="saveTitleBtn" type="button">Save Game Title</button>
         <hr style="border:0;border-top:1px solid #e3c99f;margin:18px 0">
-        <h3>Change Administrator Passcode</h3>
-        <div class="admin-grid">
-          <label class="field">Current passcode<input id="currentPassword" type="password"></label>
-          <label class="field">New passcode<input id="newPassword" type="password"></label>
-          <label class="field">Confirm new passcode<input id="confirmPassword" type="password"></label>
-        </div>
-        <button class="primary" id="changePasswordBtn" type="button">Change Passcode</button>
-        <hr style="border:0;border-top:1px solid #e3c99f;margin:18px 0">
         <h3>Game Progress</h3>
-        <p class="hint">Resetting makes all 360 numbers available again. It does not delete the prize assignments or title.</p>
+        <p class="hint">Resetting makes all 360 numbers available again and clears the Number & Prize History. It does not delete the prize assignments or title.</p>
         <button class="red" id="resetGameBtn" type="button">↻ Reset Picked Numbers</button>
       </div>
       <div id="dataEditor" hidden>
@@ -278,7 +270,7 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
 <div class="overlay" id="confirmOverlay" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="resetHeading">
     <h2 id="resetHeading">Reset the Game?</h2>
-    <p>This will make all 360 numbers available again. Your prize assignments will stay saved.</p>
+    <p>This will make all 360 numbers available again and clear the history. Your prize assignments will stay saved.</p>
     <div class="modal-actions">
       <button class="red" id="confirmResetBtn" type="button">Yes, Reset Game</button>
       <button class="light" id="cancelResetBtn" type="button">Cancel</button>
@@ -303,9 +295,9 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
 (() => {
   "use strict";
   const TOTAL = 360;
-  const STORAGE_KEY = "palabunutan_mimi_v1";
+  const STORAGE_KEY = "palabunutan_mimi_v2";
   const DEFAULT_PRIZE = "Prize to be announced!";
-  const DEFAULT_PASSCODE = "143";
+  const DEFAULT_PASSWORD = "marieyacjh143khh";
   const DAYS_360_MS = 360 * 24 * 60 * 60 * 1000;
   const $ = id => document.getElementById(id);
   const defaultPrizes = Array.from({ length: TOTAL }, () => "");
@@ -359,8 +351,7 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
         return {
           title: typeof saved.title === "string" ? saved.title : "PALABUNUTAN!",
           subtitle: typeof saved.subtitle === "string" ? saved.subtitle : "Mimi's Sari-Sari Store · Pick Your Lucky Number!",
-          password: typeof saved.password === "string" ? saved.password : DEFAULT_PASSCODE,
-          prizes: Array.isArray(saved.prizes) ? Array.from({ length: TOTAL }, (_, i) => String((saved.prizes && saved.prizes[i]) ?? "")) : defaultPrizes.slice(),
+          prizes: Array.from({ length: TOTAL }, (_, i) => String((saved.prizes && saved.prizes[i]) ?? "")),
           picked: Array.isArray(saved.picked) ? saved.picked.filter(n => Number.isInteger(n) && n >= 1 && n <= TOTAL) : []
         };
       }
@@ -370,7 +361,6 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     return {
       title: "PALABUNUTAN!",
       subtitle: "Mimi's Sari-Sari Store · Pick Your Lucky Number!",
-      password: DEFAULT_PASSCODE,
       prizes: defaultPrizes.slice(),
       picked: []
     };
@@ -415,6 +405,30 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     $("gameTitle").textContent = state.title || "PALABUNUTAN!";
     $("gameSubtitle").innerHTML = '<span class="mascot">🐱</span> ' + escapeHtml(state.subtitle || "Pick Your Lucky Number!");
     document.title = (state.title || "PALABUNUTAN!") + " — Mimi's Sari-Sari Store";
+  }
+
+  function renderHistory() {
+    const list = $("historyList");
+    list.innerHTML = "";
+    if (!state.picked.length) {
+      list.innerHTML = '<div class="history-empty">No numbers picked yet.<br>Click <b>Digital Number</b> to start picking!</div>';
+      return;
+    }
+    // Display most recently picked number at the top
+    for (let i = state.picked.length - 1; i >= 0; i--) {
+      const n = state.picked[i];
+      const prizeText = state.prizes[n - 1].trim() || DEFAULT_PRIZE;
+      const item = document.createElement("div");
+      item.className = "history-item";
+      const badge = document.createElement("span");
+      badge.className = "history-num";
+      badge.textContent = `#${pad(n)}`;
+      const label = document.createElement("span");
+      label.className = "history-prize";
+      label.textContent = prizeText;
+      item.append(badge, label);
+      list.appendChild(item);
+    }
   }
 
   function renderBoard() {
@@ -466,6 +480,7 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
       input.addEventListener("input", () => {
         state.prizes[n - 1] = input.value;
         saveState();
+        renderHistory();
       });
       tdInput.appendChild(input);
       tr.append(tdNum, tdInput);
@@ -563,6 +578,7 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
 
     saveState();
     renderPrizeEditor();
+    renderHistory();
     if (!$("prizeSheetPanel").hidden) renderPrizeSheet();
     $("pasteStatus").textContent = `Updated ${updatedCount} prize slot(s).`;
     toast(`Successfully applied ${updatedCount} prizes from spreadsheet!`);
@@ -570,7 +586,7 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
 
   function generate360DayUrl() {
     const customUrlPass = $("shareUrlPasswordInput").value.trim();
-    const effectiveUrlPassword = customUrlPass || state.password;
+    const effectiveUrlPassword = customUrlPass || DEFAULT_PASSWORD;
     const exp = Date.now() + DAYS_360_MS;
     const payload = {
       v: 1,
@@ -597,10 +613,10 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     state.picked.push(n);
     saveState();
     renderBoard();
+    renderHistory();
     $("revealedNumber").textContent = pad(n);
     $("revealedPrize").textContent = state.prizes[n - 1].trim() || DEFAULT_PRIZE;
     $("revealOverlay").hidden = false;
-    $("lastPick").textContent = `Last pick: #${pad(n)} — ${state.prizes[n - 1].trim() || DEFAULT_PRIZE}`;
     focusedNumber = n;
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -637,7 +653,7 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
   }
 
   function unlockAdmin() {
-    if ($("adminPasswordInput").value === state.password) {
+    if ($("adminPasswordInput").value === DEFAULT_PASSWORD) {
       adminUnlocked = true;
       $("adminLogin").hidden = true;
       $("adminContent").hidden = false;
@@ -648,7 +664,7 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
       showAdminTab("prizes");
       toast("Admin settings unlocked.");
     } else {
-      toast("Incorrect passcode. Hint: ❤️");
+      toast("Incorrect password.");
       $("adminPasswordInput").select();
     }
   }
@@ -722,21 +738,22 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     state = {
       title: "PALABUNUTAN!",
       subtitle: "Mimi's Sari-Sari Store · Pick Your Lucky Number!",
-      password: DEFAULT_PASSCODE,
       prizes: defaultPrizes.slice(),
       picked: []
     };
     visibleOrder = Array.from({ length: TOTAL }, (_, i) => i + 1);
     focusedNumber = null;
-    $("lastPick").textContent = "No number picked yet.";
     $("shareUrlContainer").hidden = true;
     $("generatedUrlInput").value = "";
     $("shareUrlPasswordInput").value = "";
+    $("boardPanel").hidden = true;
+    $("prizeSheetPanel").hidden = true;
     saveState();
     applyTitle();
     renderBoard();
+    renderHistory();
     $("welcomeOverlay").hidden = true;
-    toast("Created a new game list! Default passcode hint: ❤️");
+    toast("Created a new game! Choose Digital Number or Prize Sheet to begin.");
   });
 
   $("welcomeExistingUrlBtn").addEventListener("click", () => {
@@ -766,10 +783,14 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     openSharedGate(parsed);
   });
 
-  // Event Listeners
-  $("startBtn").addEventListener("click", () => {
-    $("boardPanel").scrollIntoView({ behavior: "smooth" });
-    $("searchNumber").focus();
+  // Main Toolbar: Digital Number & Prize Sheet toggles
+  $("digitalNumBtn").addEventListener("click", () => {
+    const board = $("boardPanel");
+    board.hidden = !board.hidden;
+    if (!board.hidden) {
+      renderBoard();
+      board.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   });
 
   $("sheetBtn").addEventListener("click", () => {
@@ -826,28 +847,6 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     toast("Game title and subtitle saved.");
   });
 
-  $("changePasswordBtn").addEventListener("click", () => {
-    const current = $("currentPassword").value;
-    const newPass = $("newPassword").value;
-    const confirm = $("confirmPassword").value;
-    if (current !== state.password) {
-      toast("Current passcode is incorrect.");
-      return;
-    }
-    if (newPass.length < 1) {
-      toast("Enter a new passcode.");
-      return;
-    }
-    if (newPass !== confirm) {
-      toast("New passcodes do not match.");
-      return;
-    }
-    state.password = newPass;
-    saveState();
-    $("currentPassword").value = $("newPassword").value = $("confirmPassword").value = "";
-    toast("Administrator passcode changed.");
-  });
-
   $("resetGameBtn").addEventListener("click", () => {
     $("confirmOverlay").hidden = false;
   });
@@ -857,8 +856,8 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     focusedNumber = null;
     saveState();
     renderBoard();
+    renderHistory();
     if (!$("prizeSheetPanel").hidden) renderPrizeSheet();
-    $("lastPick").textContent = "No number picked yet.";
     $("confirmOverlay").hidden = true;
     toast("Game reset. All numbers are available again.");
   });
@@ -880,13 +879,13 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
       state = {
         title: typeof data.title === "string" ? data.title : "PALABUNUTAN!",
         subtitle: typeof data.subtitle === "string" ? data.subtitle : "Pick Your Lucky Number!",
-        password: typeof data.password === "string" ? data.password : state.password,
         prizes: Array.from({ length: TOTAL }, (_, i) => String(data.prizes[i] ?? "")),
         picked: Array.isArray(data.picked) ? data.picked.filter(n => Number.isInteger(n) && n >= 1 && n <= TOTAL) : []
       };
       saveState();
       applyTitle();
       renderBoard();
+      renderHistory();
       renderPrizeEditor();
       renderPrizeSheet();
       $("titleInput").value = state.title;
@@ -954,7 +953,6 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
       state = {
         title: typeof shared.title === "string" ? shared.title : "PALABUNUTAN!",
         subtitle: typeof shared.subtitle === "string" ? shared.subtitle : "Pick Your Lucky Number!",
-        password: String(shared.password),
         prizes: Array.from({ length: TOTAL }, (_, i) => String(shared.prizes[i] ?? "")),
         picked: existingProgress.picked
       };
@@ -962,6 +960,7 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
       applyTitle();
       updateStats();
       renderBoard();
+      renderHistory();
       $("sharedGateOverlay").hidden = true;
       toast("Shared game unlocked!");
     } else {
@@ -979,6 +978,7 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
       if (!$("confirmOverlay").hidden) $("confirmOverlay").hidden = true;
       return;
     }
+    if ($("boardPanel").hidden) return;
     if (!$("revealOverlay").hidden || !$("confirmOverlay").hidden || !$("sharedGateOverlay").hidden || !$("welcomeOverlay").hidden) return;
     const active = document.activeElement;
     if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT")) return;
@@ -1003,6 +1003,7 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
   applyTitle();
   updateStats();
   renderBoard();
+  renderHistory();
 
   const sharedCheck = checkSharedUrl();
   if (sharedCheck) {
