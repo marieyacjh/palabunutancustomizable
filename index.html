@@ -1,6 +1,4 @@
-from pathlib import Path
-
-html = r'''<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -56,7 +54,13 @@ main{width:min(1500px,calc(100% - 24px));margin:0 auto 30px}
 .panel[hidden],.modal[hidden],.overlay[hidden]{display:none!important}
 .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .field{display:flex;flex-direction:column;gap:5px;margin-bottom:9px;font-weight:800;font-size:.92rem}
-.field input{width:100%}
+.field input,.field textarea{width:100%}
+.paste-box{background:#fff4d8;border:2px dashed #d99b42;border-radius:12px;padding:12px;margin-bottom:14px}
+.paste-box textarea{width:100%;min-height:110px;padding:9px;border:1px solid #d5b27c;border-radius:8px;resize:vertical;background:white}
+.share-box{background:#eef9ff;border:2px solid #86c5eb;border-radius:12px;padding:14px;margin-top:10px}
+.share-url-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.share-url-row input{flex:1;min-width:220px;padding:9px;border:1px solid #86c5eb;border-radius:8px;background:white;font-size:.86rem}
+.badge{display:inline-block;background:#087bd5;color:white;padding:3px 9px;border-radius:999px;font-size:.78rem;font-weight:800}
 .table-wrap{max-height:55vh;overflow:auto;border:1px solid #e4c79d;border-radius:10px}
 .prize-table{border-collapse:collapse;width:100%;background:white}
 .prize-table th,.prize-table td{border-bottom:1px solid #f0dfc6;padding:6px;text-align:left}
@@ -67,14 +71,14 @@ main{width:min(1500px,calc(100% - 24px));margin:0 auto 30px}
 .prize-chip{background:#fff0c6;border:1px solid #dfa75d;border-radius:8px;padding:7px;text-align:center;min-width:0}
 .prize-chip b{display:block;color:#075eb6}
 .prize-chip span{font-size:.78rem;overflow-wrap:anywhere}
-.overlay{position:fixed;inset:0;background:#241409c9;display:flex;align-items:center;justify-content:center;padding:18px;z-index:20}
-.modal{width:min(600px,100%);background:linear-gradient(#fff8e8,#ffe1a0);border:6px solid #a85c27;border-radius:24px;padding:24px;text-align:center;box-shadow:0 20px 70px #0008;position:relative}
+.overlay{position:fixed;inset:0;background:#241409c9;display:flex;align-items:center;justify-content:center;padding:18px;z-index:100;pointer-events:auto}
+.modal{width:min(600px,100%);background:linear-gradient(#fff8e8,#ffe1a0);border:6px solid #a85c27;border-radius:24px;padding:24px;text-align:center;box-shadow:0 20px 70px #0008;position:relative;z-index:101;pointer-events:auto}
 .modal h2{font-size:clamp(1.4rem,4vw,2.4rem);color:#075eb6;margin:0 0 8px}
 .reveal-number{font-size:clamp(3rem,10vw,6rem);font-weight:1000;color:#e94b45;text-shadow:3px 4px 0 white}
 .prize-result{font-size:clamp(1.5rem,5vw,3rem);font-weight:1000;color:#713b1d;overflow-wrap:anywhere;margin:12px 0 20px}
-.modal-actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+.modal-actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;position:relative;z-index:102}
 .close-x{position:absolute;right:12px;top:10px;background:transparent;box-shadow:none;font-size:1.5rem;padding:3px 8px}
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#2f261e;color:white;padding:10px 16px;border-radius:10px;z-index:50;box-shadow:var(--shadow);display:none}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#2f261e;color:white;padding:10px 16px;border-radius:10px;z-index:150;box-shadow:var(--shadow);display:none}
 footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.85rem}
 .fullscreen-note{font-size:.8rem;color:#79502e}
 @media(max-width:950px){.game-layout{grid-template-columns:1fr}.side-panel{display:grid;grid-template-columns:1fr 1fr}.number-board{grid-template-columns:repeat(10,minmax(0,1fr))}}
@@ -92,10 +96,10 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
 </header>
 <main>
   <section class="toolbar" aria-label="Game controls">
-    <button class="primary" id="startBtn">▶ Start / Play</button>
-    <button class="yellow" id="sheetBtn">🎁 View Prize Sheet</button>
-    <button class="light" id="fullscreenBtn">⛶ Full Screen</button>
-    <button class="light" id="adminBtn">⚙ Admin Settings</button>
+    <button class="primary" id="startBtn" type="button">▶ Start / Play</button>
+    <button class="yellow" id="sheetBtn" type="button">🎁 View Prize Sheet</button>
+    <button class="light" id="fullscreenBtn" type="button">⛶ Full Screen</button>
+    <button class="light" id="adminBtn" type="button">⚙ Admin Settings</button>
   </section>
   <section class="stats">
     <div class="stat"><b>360</b><span>Total Numbers</span></div>
@@ -104,13 +108,13 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     <div class="stat"><b id="assignedCount">0</b><span>Prize Assignments</span></div>
   </section>
   <div class="game-layout">
-    <section class="board-panel">
+    <section class="board-panel" id="boardPanel">
       <h2 class="section-title">🎟️ Choose a Number — 001 to 360</h2>
       <div class="board-tools">
         <input id="searchNumber" type="number" min="1" max="360" placeholder="Search number (1–360)" aria-label="Search number">
-        <button class="light small" id="searchBtn">Find</button>
-        <button class="light small" id="shuffleBtn">🔀 Shuffle</button>
-        <button class="light small" id="clearSearchBtn">Show All</button>
+        <button class="light small" id="searchBtn" type="button">Find</button>
+        <button class="light small" id="shuffleBtn" type="button">🔀 Shuffle</button>
+        <button class="light small" id="clearSearchBtn" type="button">Show All</button>
       </div>
       <div class="number-board" id="numberBoard" aria-label="360 numbered game board"></div>
       <p class="fullscreen-note">Teacher-operated game: students choose a number aloud; the teacher selects it on the screen. Already-picked numbers are marked ✓.</p>
@@ -142,26 +146,58 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
       <p>Enter the administrator password to edit the game.</p>
       <div style="display:flex;gap:8px;max-width:420px">
         <input id="adminPasswordInput" type="password" placeholder="Admin password" autocomplete="current-password" style="flex:1">
-        <button class="primary" id="loginBtn">Unlock</button>
+        <button class="primary" id="loginBtn" type="button">Unlock</button>
       </div>
       <p class="hint">Initial password: <b>1234</b>. Change it after your first login. This simple password gate prevents casual access; it is not high-security protection.</p>
     </div>
     <div id="adminContent" hidden>
       <div class="toolbar" style="padding:0;border:0;box-shadow:none;justify-content:flex-start">
-        <button class="light small" id="editPrizesTab">Edit Prizes</button>
-        <button class="light small" id="settingsTab">Game Settings</button>
-        <button class="light small" id="dataTab">Import / Export</button>
-        <button class="red small" id="lockAdminBtn">Lock Admin</button>
+        <button class="light small" id="editPrizesTab" type="button">Edit Prizes</button>
+        <button class="light small" id="shareLinkTab" type="button">🔗 Share Link (360 Days)</button>
+        <button class="light small" id="settingsTab" type="button">Game Settings</button>
+        <button class="light small" id="dataTab" type="button">Import / Export</button>
+        <button class="red small" id="lockAdminBtn" type="button">Lock Admin</button>
       </div>
       <div id="prizeEditor">
         <h3>Edit the 360 Prize Assignments</h3>
-        <p class="hint">Edit any prize below. Changes are saved automatically in this browser. A blank prize will reveal “Prize to be announced!”.</p>
+        <div class="paste-box">
+          <strong>📋 Quick Paste from Excel or Google Sheets</strong>
+          <p class="hint" style="margin:4px 0 8px">
+            Copy a single column of prizes (fills #001–#360 in order) OR two columns (<code>Number</code> + <code>Prize</code>) directly from Excel or Google Sheets and paste below.
+          </p>
+          <textarea id="bulkPasteInput" placeholder="Example (1 column):&#10;Choco Pie&#10;Potato Chips&#10;Lollipop&#10;&#10;Or 2 columns from Excel/Sheets:&#10;1	Choco Pie&#10;2	Potato Chips&#10;15	Grand Prize"></textarea>
+          <div class="board-tools" style="margin:8px 0 0">
+            <button class="green small" id="applyPasteBtn" type="button">Apply Pasted Prizes</button>
+            <button class="light small" id="clearPasteBtn" type="button">Clear Box</button>
+            <span class="hint" id="pasteStatus"></span>
+          </div>
+        </div>
+        <p class="hint">Or edit any prize row below. Changes are saved automatically in this browser. A blank prize will reveal “Prize to be announced!”.</p>
         <div class="board-tools">
           <input id="adminSearch" type="number" min="1" max="360" placeholder="Find number to edit">
-          <button class="light small" id="adminSearchBtn">Find</button>
-          <button class="light small" id="showAllAdminBtn">Show All</button>
+          <button class="light small" id="adminSearchBtn" type="button">Find</button>
+          <button class="light small" id="showAllAdminBtn" type="button">Show All</button>
         </div>
         <div class="table-wrap"><table class="prize-table"><thead><tr><th>Number</th><th>Assigned prize / word / price</th></tr></thead><tbody id="prizeEditorBody"></tbody></table></div>
+      </div>
+      <div id="shareEditor" hidden>
+        <h3>🔗 Generate 360-Day Unique Game URL</h3>
+        <p class="hint">
+          Create a unique, password-protected link containing your current game title, subtitle, and all 360 prize assignments. The link remains valid for <b>360 days</b> from generation and requires your current admin password to open.
+        </p>
+        <div class="share-box">
+          <div><span class="badge">Valid for 360 Days</span> <span class="hint" id="shareExpiryText">Click generate to create your unique link.</span></div>
+          <div style="margin-top:10px">
+            <button class="primary" id="generateLinkBtn" type="button">✨ Generate 360-Day Unique URL</button>
+          </div>
+          <div class="share-url-row" id="shareUrlContainer" hidden>
+            <input id="generatedUrlInput" type="text" readonly aria-label="Generated unique game URL">
+            <button class="green small" id="copyLinkBtn" type="button">Copy URL</button>
+          </div>
+          <p class="hint" id="fileHostWarning" style="margin-top:8px;color:#8c3b19" hidden>
+            <b>Note:</b> You are currently opening this file locally (<code>file://</code>). To share this URL with others or open it on another device, host this HTML file online first (for example on GitHub Pages, Netlify, or a school web server), then generate the link from that web address.
+          </p>
+        </div>
       </div>
       <div id="settingsEditor" hidden>
         <h3>Game Appearance & Password</h3>
@@ -169,7 +205,7 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
           <label class="field">Game title<input id="titleInput" maxlength="60" placeholder="PALABUNUTAN!"></label>
           <label class="field">Subtitle<input id="subtitleInput" maxlength="100" placeholder="Pick Your Lucky Number!"></label>
         </div>
-        <button class="primary" id="saveTitleBtn">Save Game Title</button>
+        <button class="primary" id="saveTitleBtn" type="button">Save Game Title</button>
         <hr style="border:0;border-top:1px solid #e3c99f;margin:18px 0">
         <h3>Change Administrator Password</h3>
         <div class="admin-grid">
@@ -177,19 +213,19 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
           <label class="field">New password<input id="newPassword" type="password"></label>
           <label class="field">Confirm new password<input id="confirmPassword" type="password"></label>
         </div>
-        <button class="primary" id="changePasswordBtn">Change Password</button>
+        <button class="primary" id="changePasswordBtn" type="button">Change Password</button>
         <hr style="border:0;border-top:1px solid #e3c99f;margin:18px 0">
         <h3>Game Progress</h3>
         <p class="hint">Resetting makes all 360 numbers available again. It does not delete the prize assignments or title.</p>
-        <button class="red" id="resetGameBtn">↻ Reset Picked Numbers</button>
+        <button class="red" id="resetGameBtn" type="button">↻ Reset Picked Numbers</button>
       </div>
       <div id="dataEditor" hidden>
         <h3>Import / Export Prize Assignments</h3>
         <p class="hint">Export a backup before changing your prize sheet. JSON includes the title, subtitle, prizes, and picked-number status. CSV contains number and prize columns.</p>
         <div class="toolbar" style="padding:0;border:0;box-shadow:none;justify-content:flex-start">
-          <button class="green" id="exportJsonBtn">Export JSON Backup</button>
-          <button class="green" id="exportCsvBtn">Export CSV Prize Sheet</button>
-          <button class="light" id="importBtn">Import JSON</button>
+          <button class="green" id="exportJsonBtn" type="button">Export JSON Backup</button>
+          <button class="green" id="exportCsvBtn" type="button">Export CSV Prize Sheet</button>
+          <button class="light" id="importBtn" type="button">Import JSON</button>
           <input type="file" id="importFile" accept=".json,application/json" hidden>
         </div>
         <p class="hint">Importing JSON replaces the current title, prizes, and picked status. This cannot be undone unless you have an export backup.</p>
@@ -201,14 +237,15 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
 
 <div class="overlay" id="revealOverlay" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="revealHeading">
-    <button class="close-x" id="closeRevealX" aria-label="Close">×</button>
+    <button class="close-x" id="closeRevealX" type="button" aria-label="Close">×</button>
     <h2 id="revealHeading">YOUR LUCKY NUMBER!</h2>
     <div class="reveal-number" id="revealedNumber">001</div>
     <div style="font-size:1.1rem;font-weight:900;color:#9a5725">YOUR PRIZE IS...</div>
     <div class="prize-result" id="revealedPrize">Prize to be announced!</div>
-    <div class="modal-actions"><button class="yellow" id="closeRevealBtn">Continue</button></div>
+    <div class="modal-actions"><button class="yellow" id="closeRevealBtn" type="button">Continue</button></div>
   </div>
 </div>
+
 <div class="overlay" id="confirmOverlay" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="resetHeading">
     <h2 id="resetHeading">Reset the Game?</h2>
@@ -219,240 +256,666 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     </div>
   </div>
 </div>
+
+<div class="overlay" id="sharedGateOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="sharedGateHeading">
+    <h2 id="sharedGateHeading">🔐 Protected Game Link</h2>
+    <p id="sharedGateDesc">This unique Palabunutan link is password-protected. Enter the password set by the administrator to open it.</p>
+    <div style="display:flex;gap:8px;max-width:380px;margin:14px auto">
+      <input id="sharedGatePassword" type="password" placeholder="Enter game password" style="flex:1;padding:10px;border-radius:10px;border:2px solid #c98242">
+      <button class="primary" id="sharedGateUnlockBtn" type="button">Open Game</button>
+    </div>
+    <p class="hint" id="sharedGateExpiry"></p>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
 <script>
 (() => {
   "use strict";
-  const TOTAL=360, STORAGE_KEY="palabunutan_mimi_v1", DEFAULT_PRIZE="Prize to be announced!";
-  const $=id=>document.getElementById(id);
-  const defaultPrizes=Array.from({length:TOTAL},()=>"");
-  function loadState(){
-    try{
-      const raw=localStorage.getItem(STORAGE_KEY);
-      if(raw){
-        const saved=JSON.parse(raw);
+  const TOTAL = 360;
+  const STORAGE_KEY = "palabunutan_mimi_v1";
+  const DEFAULT_PRIZE = "Prize to be announced!";
+  const DAYS_360_MS = 360 * 24 * 60 * 60 * 1000;
+  const $ = id => document.getElementById(id);
+  const defaultPrizes = Array.from({ length: TOTAL }, () => "");
+
+  let pendingSharedPayload = null;
+  let activeStorageKey = STORAGE_KEY;
+
+  // Base64URL helpers supporting full Unicode text
+  function encodePayload(obj) {
+    const json = JSON.stringify(obj);
+    const bytes = new TextEncoder().encode(json);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function decodePayload(str) {
+    let b64 = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4) b64 += "=";
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function checkSharedUrl() {
+    const hash = window.location.hash || "";
+    const match = hash.match(/#game=([A-Za-z0-9\-_]+)/);
+    if (!match) return null;
+    try {
+      const data = decodePayload(match[1]);
+      if (!data || typeof data.exp !== "number" || !Array.isArray(data.prizes)) return { invalid: true };
+      if (Date.now() > data.exp) return { expired: true, exp: data.exp };
+      return { valid: true, token: match[1].slice(0, 24), data };
+    } catch (e) {
+      return { invalid: true };
+    }
+  }
+
+  function loadState(storageKey = STORAGE_KEY) {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw) {
+        const saved = JSON.parse(raw);
         return {
-          title:typeof saved.title==="string"?saved.title:"PALABUNUTAN!",
-          subtitle:typeof saved.subtitle==="string"?saved.subtitle:"Mimi's Sari-Sari Store · Pick Your Lucky Number!",
-          password:typeof saved.password==="string"?saved.password:"1234",
-          prizes:Array.isArray(saved.prizes)?Array.from({length:TOTAL},(_,i)=>String(saved.prizes[i]??"")):defaultPrizes.slice(),
-          picked:Array.isArray(saved.picked)?saved.picked.filter(n=>Number.isInteger(n)&&n>=1&&n<=TOTAL):[]
+          title: typeof saved.title === "string" ? saved.title : "PALABUNUTAN!",
+          subtitle: typeof saved.subtitle === "string" ? saved.subtitle : "Mimi's Sari-Sari Store · Pick Your Lucky Number!",
+          password: typeof saved.password === "string" ? saved.password : "1234",
+          prizes: Array.from({ length: TOTAL }, (_, i) => String((saved.prizes && saved.prizes[i]) ?? "")),
+          picked: Array.isArray(saved.picked) ? saved.picked.filter(n => Number.isInteger(n) && n >= 1 && n <= TOTAL) : []
         };
       }
-    }catch(e){console.warn("Could not load saved game data",e)}
-    return {title:"PALABUNUTAN!",subtitle:"Mimi's Sari-Sari Store · Pick Your Lucky Number!",password:"1234",prizes:defaultPrizes.slice(),picked:[]};
+    } catch (e) {
+      console.warn("Could not load saved game data", e);
+    }
+    return {
+      title: "PALABUNUTAN!",
+      subtitle: "Mimi's Sari-Sari Store · Pick Your Lucky Number!",
+      password: "1234",
+      prizes: defaultPrizes.slice(),
+      picked: []
+    };
   }
-  let state=loadState(),adminUnlocked=false;
-  let visibleOrder=Array.from({length:TOTAL},(_,i)=>i+1),focusedNumber=null;
-  function saveState(){
-    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}
-    catch(e){toast("Could not save. Your browser storage may be full.");}
+
+  let state = loadState();
+  let adminUnlocked = false;
+  let visibleOrder = Array.from({ length: TOTAL }, (_, i) => i + 1);
+  let focusedNumber = null;
+
+  function saveState() {
+    try {
+      localStorage.setItem(activeStorageKey, JSON.stringify(state));
+    } catch (e) {
+      toast("Could not save. Your browser storage may be full.");
+    }
     updateStats();
   }
-  function toast(message){
-    const el=$("toast");el.textContent=message;el.style.display="block";
-    clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display="none",2600);
+
+  function toast(message) {
+    const el = $("toast");
+    el.textContent = message;
+    el.style.display = "block";
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { el.style.display = "none"; }, 2800);
   }
-  const pad=n=>String(n).padStart(3,"0");
-  const isPicked=n=>state.picked.includes(n);
-  function updateStats(){
-    $("pickedCount").textContent=state.picked.length;
-    $("remainingCount").textContent=TOTAL-state.picked.length;
-    $("assignedCount").textContent=state.prizes.filter(p=>p.trim()!=="").length;
+
+  const pad = n => String(n).padStart(3, "0");
+  const isPicked = n => state.picked.includes(n);
+
+  function updateStats() {
+    $("pickedCount").textContent = state.picked.length;
+    $("remainingCount").textContent = TOTAL - state.picked.length;
+    $("assignedCount").textContent = state.prizes.filter(p => p.trim() !== "").length;
   }
-  function escapeHtml(str){
-    return String(str).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
-  function applyTitle(){
-    $("gameTitle").textContent=state.title||"PALABUNUTAN!";
-    $("gameSubtitle").innerHTML='<span class="mascot">🐱</span> '+escapeHtml(state.subtitle||"Pick Your Lucky Number!");
-    document.title=(state.title||"PALABUNUTAN!")+" — Mimi's Sari-Sari Store";
+
+  function applyTitle() {
+    $("gameTitle").textContent = state.title || "PALABUNUTAN!";
+    $("gameSubtitle").innerHTML = '<span class="mascot">🐱</span> ' + escapeHtml(state.subtitle || "Pick Your Lucky Number!");
+    document.title = (state.title || "PALABUNUTAN!") + " — Mimi's Sari-Sari Store";
   }
-  function renderBoard(){
-    const board=$("numberBoard");board.innerHTML="";
-    visibleOrder.forEach(n=>{
-      const b=document.createElement("button");
-      b.className="number"+(isPicked(n)?" selected":"")+(focusedNumber===n?" focused":"");
-      b.textContent=pad(n);b.type="button";b.disabled=isPicked(n);
-      b.setAttribute("aria-label",`Number ${n}${isPicked(n)?", already picked":""}`);
-      b.addEventListener("click",()=>pickNumber(n));board.appendChild(b);
+
+  function renderBoard() {
+    const board = $("numberBoard");
+    board.innerHTML = "";
+    visibleOrder.forEach(n => {
+      const b = document.createElement("button");
+      b.className = "number" + (isPicked(n) ? " selected" : "") + (focusedNumber === n ? " focused" : "");
+      b.textContent = pad(n);
+      b.type = "button";
+      b.disabled = isPicked(n);
+      b.setAttribute("aria-label", `Number ${n}${isPicked(n) ? ", already picked" : ""}`);
+      b.addEventListener("click", () => pickNumber(n));
+      board.appendChild(b);
     });
   }
-  function renderPrizeSheet(){
-    const grid=$("prizeGrid");grid.innerHTML="";
-    for(let n=1;n<=TOTAL;n++){
-      const div=document.createElement("div");div.className="prize-chip";
-      const b=document.createElement("b");b.textContent=pad(n);
-      const s=document.createElement("span");s.textContent=state.prizes[n-1].trim()||"—";
-      div.append(b,s);grid.appendChild(div);
+
+  function renderPrizeSheet() {
+    const grid = $("prizeGrid");
+    grid.innerHTML = "";
+    for (let n = 1; n <= TOTAL; n++) {
+      const div = document.createElement("div");
+      div.className = "prize-chip";
+      const b = document.createElement("b");
+      b.textContent = pad(n);
+      const s = document.createElement("span");
+      s.textContent = state.prizes[n - 1].trim() || "—";
+      div.append(b, s);
+      grid.appendChild(div);
     }
   }
-  function renderPrizeEditor(filter=""){
-    const body=$("prizeEditorBody");body.innerHTML="";
-    const wanted=filter?Number(filter):null;
-    for(let n=1;n<=TOTAL;n++){
-      if(wanted&&n!==wanted)continue;
-      const tr=document.createElement("tr"),tdNum=document.createElement("td"),tdInput=document.createElement("td");
-      tdNum.textContent=pad(n);
-      const input=document.createElement("input");input.type="text";input.maxLength=120;
-      input.value=state.prizes[n-1];input.placeholder="Enter prize, price, word, or message";
-      input.setAttribute("aria-label",`Prize for number ${n}`);
-      input.addEventListener("input",()=>{state.prizes[n-1]=input.value;saveState();});
-      tdInput.appendChild(input);tr.append(tdNum,tdInput);body.appendChild(tr);
+
+  function renderPrizeEditor(filter = "") {
+    const body = $("prizeEditorBody");
+    body.innerHTML = "";
+    const wanted = filter ? Number(filter) : null;
+    for (let n = 1; n <= TOTAL; n++) {
+      if (wanted && n !== wanted) continue;
+      const tr = document.createElement("tr");
+      const tdNum = document.createElement("td");
+      const tdInput = document.createElement("td");
+      tdNum.textContent = pad(n);
+      const input = document.createElement("input");
+      input.type = "text";
+      input.maxLength = 120;
+      input.value = state.prizes[n - 1];
+      input.placeholder = "Enter prize, price, word, or message";
+      input.setAttribute("aria-label", `Prize for number ${n}`);
+      input.addEventListener("input", () => {
+        state.prizes[n - 1] = input.value;
+        saveState();
+      });
+      tdInput.appendChild(input);
+      tr.append(tdNum, tdInput);
+      body.appendChild(tr);
     }
   }
-  function pickNumber(n){
-    if(!Number.isInteger(n)||n<1||n>TOTAL||isPicked(n))return;
-    state.picked.push(n);saveState();renderBoard();
-    $("revealedNumber").textContent=pad(n);
-    $("revealedPrize").textContent=state.prizes[n-1].trim()||DEFAULT_PRIZE;
-    $("revealOverlay").hidden=false;
-    $("lastPick").textContent=`Last pick: #${pad(n)} — ${state.prizes[n-1].trim()||DEFAULT_PRIZE}`;
-    focusedNumber=n;
-    try{
-      const ctx=new(window.AudioContext||window.webkitAudioContext)();
-      const osc=ctx.createOscillator(),gain=ctx.createGain();
-      osc.type="sine";osc.frequency.setValueAtTime(660,ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(990,ctx.currentTime+.16);
-      gain.gain.setValueAtTime(.12,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.28);
-      osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.28);osc.onended=()=>ctx.close();
-    }catch(e){}
-    if(!$("prizeSheetPanel").hidden)renderPrizeSheet();
-  }
-  function closeReveal(){$("revealOverlay").hidden=true;renderBoard();}
-  function openAdmin(){
-    $("adminPanel").hidden=false;$("adminPanel").scrollIntoView({behavior:"smooth",block:"start"});
-    $("adminLogin").hidden=adminUnlocked;$("adminContent").hidden=!adminUnlocked;
-    if(!adminUnlocked){$("adminPasswordInput").value="";$("adminPasswordInput").focus();}
-  }
-  function unlockAdmin(){
-    if($("adminPasswordInput").value===state.password){
-      adminUnlocked=true;$("adminLogin").hidden=true;$("adminContent").hidden=false;
-      renderPrizeEditor();$("titleInput").value=state.title;$("subtitleInput").value=state.subtitle;
-      showAdminTab("prizes");toast("Admin settings unlocked.");
-    }else{toast("Incorrect password. Please try again.");$("adminPasswordInput").select();}
-  }
-  function lockAdmin(){adminUnlocked=false;$("adminContent").hidden=true;$("adminLogin").hidden=false;$("adminPasswordInput").value="";toast("Admin settings locked.");}
-  function showAdminTab(tab){
-    $("prizeEditor").hidden=tab!=="prizes";$("settingsEditor").hidden=tab!=="settings";$("dataEditor").hidden=tab!=="data";
-  }
-  function downloadFile(filename,content,type){
-    const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");
-    a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  }
-  const csvEscape=value=>'"'+String(value).replace(/"/g,'""')+'"';
-  function exportCSV(){
-    const rows=[["Number","Prize"]];
-    for(let n=1;n<=TOTAL;n++)rows.push([pad(n),state.prizes[n-1]]);
-    downloadFile("palabunutan-prizes.csv",rows.map(r=>r.map(csvEscape).join(",")).join("\r\n"),"text/csv;charset=utf-8");
-  }
-  function searchMain(){
-    const n=Number($("searchNumber").value);
-    if(!n||n<1||n>TOTAL){toast("Enter a number from 1 to 360.");return;}
-    if(isPicked(n)){toast(`Number ${pad(n)} has already been picked.`);return;}
-    focusedNumber=n;if(!visibleOrder.includes(n))visibleOrder=[n,...visibleOrder];
-    renderBoard();const el=[...$("numberBoard").children].find(x=>x.textContent===pad(n));
-    if(el){el.scrollIntoView({behavior:"smooth",block:"center",inline:"center"});el.focus();}
-  }
-  function shuffle(){
-    for(let i=visibleOrder.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[visibleOrder[i],visibleOrder[j]]=[visibleOrder[j],visibleOrder[i]];}
-    renderBoard();toast("Number boxes shuffled. Prize assignments did not change.");
-  }
-  $("startBtn").addEventListener("click",()=>{$(".board-panel").scrollIntoView({behavior:"smooth"});$("searchNumber").focus();});
-  $("sheetBtn").addEventListener("click",()=>{
-    const p=$("prizeSheetPanel");p.hidden=!p.hidden;
-    if(!p.hidden){renderPrizeSheet();p.scrollIntoView({behavior:"smooth",block:"start"});}
-  });
-  $("fullscreenBtn").addEventListener("click",async()=>{
-    try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}
-    catch(e){toast("Full screen is not available in this browser.");}
-  });
-  $("adminBtn").addEventListener("click",openAdmin);
-  $("loginBtn").addEventListener("click",unlockAdmin);
-  $("adminPasswordInput").addEventListener("keydown",e=>{if(e.key==="Enter")unlockAdmin();});
-  $("lockAdminBtn").addEventListener("click",lockAdmin);
-  $("editPrizesTab").addEventListener("click",()=>showAdminTab("prizes"));
-  $("settingsTab").addEventListener("click",()=>showAdminTab("settings"));
-  $("dataTab").addEventListener("click",()=>showAdminTab("data"));
-  $("saveTitleBtn").addEventListener("click",()=>{
-    state.title=$("titleInput").value.trim()||"PALABUNUTAN!";
-    state.subtitle=$("subtitleInput").value.trim()||"Pick Your Lucky Number!";
-    saveState();applyTitle();toast("Game title and subtitle saved.");
-  });
-  $("changePasswordBtn").addEventListener("click",()=>{
-    const current=$("currentPassword").value,newPass=$("newPassword").value,confirm=$("confirmPassword").value;
-    if(current!==state.password){toast("Current password is incorrect.");return;}
-    if(newPass.length<4){toast("New password must be at least 4 characters.");return;}
-    if(newPass!==confirm){toast("New passwords do not match.");return;}
-    state.password=newPass;saveState();$("currentPassword").value=$("newPassword").value=$("confirmPassword").value="";
-    toast("Administrator password changed.");
-  });
-  $("resetGameBtn").addEventListener("click",()=>{$("confirmOverlay").hidden=false;});
-  $("confirmResetBtn").addEventListener("click",()=>{
-    state.picked=[];saveState();renderBoard();$("lastPick").textContent="No number picked yet.";
-    $("confirmOverlay").hidden=true;toast("Game reset. All numbers are available again.");
-  });
-  $("cancelResetBtn").addEventListener("click",()=>{$("confirmOverlay").hidden=true;});
-  $("exportJsonBtn").addEventListener("click",()=>downloadFile("palabunutan-backup.json",JSON.stringify(state,null,2),"application/json"));
-  $("exportCsvBtn").addEventListener("click",exportCSV);
-  $("importBtn").addEventListener("click",()=>$("importFile").click());
-  $("importFile").addEventListener("change",async e=>{
-    const file=e.target.files[0];if(!file)return;
-    try{
-      const data=JSON.parse(await file.text());
-      if(!Array.isArray(data.prizes)||data.prizes.length<1)throw new Error("Invalid prize file");
-      state={
-        title:typeof data.title==="string"?data.title:"PALABUNUTAN!",
-        subtitle:typeof data.subtitle==="string"?data.subtitle:"Pick Your Lucky Number!",
-        password:typeof data.password==="string"?data.password:state.password,
-        prizes:Array.from({length:TOTAL},(_,i)=>String(data.prizes[i]??"")),
-        picked:Array.isArray(data.picked)?data.picked.filter(n=>Number.isInteger(n)&&n>=1&&n<=TOTAL):[]
-      };
-      saveState();applyTitle();renderBoard();renderPrizeEditor();renderPrizeSheet();
-      $("titleInput").value=state.title;$("subtitleInput").value=state.subtitle;toast("Backup imported successfully.");
-    }catch(err){toast("Could not import. Please choose a valid Palabunutan JSON backup.");}
-    e.target.value="";
-  });
-  $("searchBtn").addEventListener("click",searchMain);
-  $("searchNumber").addEventListener("keydown",e=>{if(e.key==="Enter")searchMain();});
-  $("clearSearchBtn").addEventListener("click",()=>{visibleOrder=Array.from({length:TOTAL},(_,i)=>i+1);focusedNumber=null;renderBoard();});
-  $("shuffleBtn").addEventListener("click",shuffle);
-  $("adminSearchBtn").addEventListener("click",()=>{
-    const n=Number($("adminSearch").value);
-    if(!n||n<1||n>TOTAL){toast("Enter a number from 1 to 360.");return;}
-    renderPrizeEditor(String(n));
-  });
-  $("showAllAdminBtn").addEventListener("click",()=>renderPrizeEditor());
-  $("closeRevealBtn").addEventListener("click",closeReveal);
-  $("closeRevealX").addEventListener("click",closeReveal);
-  $("revealOverlay").addEventListener("click",e=>{if(e.target===$("revealOverlay"))closeReveal();});
-  $("confirmOverlay").addEventListener("click",e=>{if(e.target===$("confirmOverlay"))$("confirmOverlay").hidden=true;});
-  document.addEventListener("keydown",e=>{
-    if(e.key==="Escape"){
-      if(!$("revealOverlay").hidden)closeReveal();
-      if(!$("confirmOverlay").hidden)$("confirmOverlay").hidden=true;
+
+  // Parse pasted spreadsheet data (TSV from Excel/Google Sheets or newline-separated list)
+  function applySpreadsheetPaste() {
+    const raw = $("bulkPasteInput").value;
+    if (!raw.trim()) {
+      toast("Paste your prizes from Excel or Google Sheets first.");
       return;
     }
-    if(!$("revealOverlay").hidden||!$("confirmOverlay").hidden)return;
-    const active=document.activeElement;
-    if(active&&(active.tagName==="INPUT"||active.tagName==="TEXTAREA"||active.tagName==="SELECT"))return;
-    if(!["ArrowRight","ArrowLeft","ArrowDown","ArrowUp","Enter"].includes(e.key))return;
-    e.preventDefault();
-    const available=visibleOrder.filter(n=>!isPicked(n));if(!available.length)return;
-    let idx=focusedNumber?available.indexOf(focusedNumber):-1;
-    if(e.key==="ArrowRight"||e.key==="ArrowDown")idx=(idx+1)%available.length;
-    if(e.key==="ArrowLeft"||e.key==="ArrowUp")idx=idx<=0?available.length-1:idx-1;
-    if(e.key==="Enter"){if(focusedNumber&&!isPicked(focusedNumber))pickNumber(focusedNumber);return;}
-    focusedNumber=available[idx];renderBoard();
-    const el=[...$("numberBoard").children].find(x=>x.textContent===pad(focusedNumber));
-    if(el)el.scrollIntoView({block:"nearest"});
+
+    // Parse TSV/CSV respecting quoted multiline cells from Excel/Google Sheets
+    const rows = [];
+    let currentRow = [];
+    let currentCell = "";
+    let inQuotes = false;
+
+    for (let i = 0; i < raw.length; i++) {
+      const ch = raw[i];
+      const next = raw[i + 1];
+      if (inQuotes) {
+        if (ch === '"' && next === '"') {
+          currentCell += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          currentCell += ch;
+        }
+      } else {
+        if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === "\t") {
+          currentRow.push(currentCell);
+          currentCell = "";
+        } else if (ch === "\r" && next === "\n") {
+          currentRow.push(currentCell);
+          rows.push(currentRow);
+          currentRow = [];
+          currentCell = "";
+          i++;
+        } else if (ch === "\n" || ch === "\r") {
+          currentRow.push(currentCell);
+          rows.push(currentRow);
+          currentRow = [];
+          currentCell = "";
+        } else {
+          currentCell += ch;
+        }
+      }
+    }
+    if (currentCell.length > 0 || currentRow.length > 0) {
+      currentRow.push(currentCell);
+      rows.push(currentRow);
+    }
+
+    // Remove trailing completely empty rows
+    while (rows.length && rows[rows.length - 1].every(c => c.trim() === "")) {
+      rows.pop();
+    }
+
+    if (!rows.length) {
+      toast("No valid rows found in pasted text.");
+      return;
+    }
+
+    // Skip optional header row like "Number | Prize"
+    let startIdx = 0;
+    const firstCol0 = (rows[0][0] || "").trim().toLowerCase();
+    const firstCol1 = (rows[0][1] || "").trim().toLowerCase();
+    if ((firstCol0 === "number" || firstCol0 === "no" || firstCol0 === "#") && rows[0].length >= 2 && firstCol1.includes("prize")) {
+      startIdx = 1;
+    }
+
+    // Detect if 2-column (Number + Prize) vs 1-column list
+    const dataRows = rows.slice(startIdx);
+    const isTwoColumn = dataRows.some(r => r.length >= 2 && /^\d{1,3}$/.test(r[0].trim()));
+
+    let updatedCount = 0;
+    if (isTwoColumn) {
+      for (const r of dataRows) {
+        const num = Number((r[0] || "").trim());
+        if (Number.isInteger(num) && num >= 1 && num <= TOTAL) {
+          state.prizes[num - 1] = (r[1] ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+          updatedCount++;
+        }
+      }
+    } else {
+      const limit = Math.min(dataRows.length, TOTAL);
+      for (let i = 0; i < limit; i++) {
+        state.prizes[i] = (dataRows[i][0] ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+        updatedCount++;
+      }
+    }
+
+    saveState();
+    renderPrizeEditor();
+    if (!$("prizeSheetPanel").hidden) renderPrizeSheet();
+    $("pasteStatus").textContent = `Updated ${updatedCount} prize slot(s).`;
+    toast(`Successfully applied ${updatedCount} prizes from spreadsheet!`);
+  }
+
+  function generate360DayUrl() {
+    const exp = Date.now() + DAYS_360_MS;
+    const payload = {
+      v: 1,
+      exp,
+      title: state.title,
+      subtitle: state.subtitle,
+      password: state.password,
+      prizes: state.prizes
+    };
+    const encoded = encodePayload(payload);
+    const baseUrl = window.location.href.split("#")[0];
+    const fullUrl = `${baseUrl}#game=${encoded}`;
+
+    $("generatedUrlInput").value = fullUrl;
+    $("shareUrlContainer").hidden = false;
+    const expDate = new Date(exp).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+    $("shareExpiryText").textContent = `Expires on ${expDate} (360 days from now).`;
+    $("fileHostWarning").hidden = window.location.protocol !== "file:";
+    toast("360-day unique URL generated!");
+  }
+
+  function pickNumber(n) {
+    if (!Number.isInteger(n) || n < 1 || n > TOTAL || isPicked(n)) return;
+    state.picked.push(n);
+    saveState();
+    renderBoard();
+    $("revealedNumber").textContent = pad(n);
+    $("revealedPrize").textContent = state.prizes[n - 1].trim() || DEFAULT_PRIZE;
+    $("revealOverlay").hidden = false;
+    $("lastPick").textContent = `Last pick: #${pad(n)} — ${state.prizes[n - 1].trim() || DEFAULT_PRIZE}`;
+    focusedNumber = n;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(660, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(990, ctx.currentTime + 0.16);
+      gain.gain.setValueAtTime(0.12, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.28);
+      osc.onended = () => ctx.close();
+    } catch (e) {}
+    if (!$("prizeSheetPanel").hidden) renderPrizeSheet();
+  }
+
+  function closeReveal() {
+    $("revealOverlay").hidden = true;
+    renderBoard();
+  }
+
+  function openAdmin() {
+    $("adminPanel").hidden = false;
+    $("adminPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("adminLogin").hidden = adminUnlocked;
+    $("adminContent").hidden = !adminUnlocked;
+    if (!adminUnlocked) {
+      $("adminPasswordInput").value = "";
+      $("adminPasswordInput").focus();
+    }
+  }
+
+  function unlockAdmin() {
+    if ($("adminPasswordInput").value === state.password) {
+      adminUnlocked = true;
+      $("adminLogin").hidden = true;
+      $("adminContent").hidden = false;
+      renderPrizeEditor();
+      $("titleInput").value = state.title;
+      $("subtitleInput").value = state.subtitle;
+      showAdminTab("prizes");
+      toast("Admin settings unlocked.");
+    } else {
+      toast("Incorrect password. Please try again.");
+      $("adminPasswordInput").select();
+    }
+  }
+
+  function lockAdmin() {
+    adminUnlocked = false;
+    $("adminContent").hidden = true;
+    $("adminLogin").hidden = false;
+    $("adminPasswordInput").value = "";
+    toast("Admin settings locked.");
+  }
+
+  function showAdminTab(tab) {
+    $("prizeEditor").hidden = tab !== "prizes";
+    $("shareEditor").hidden = tab !== "share";
+    $("settingsEditor").hidden = tab !== "settings";
+    $("dataEditor").hidden = tab !== "data";
+  }
+
+  function downloadFile(filename, content, type) {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  const csvEscape = value => '"' + String(value).replace(/"/g, '""') + '"';
+
+  function exportCSV() {
+    const rows = [["Number", "Prize"]];
+    for (let n = 1; n <= TOTAL; n++) rows.push([pad(n), state.prizes[n - 1]]);
+    downloadFile("palabunutan-prizes.csv", rows.map(r => r.map(csvEscape).join(",")).join("\r\n"), "text/csv;charset=utf-8");
+  }
+
+  function searchMain() {
+    const n = Number($("searchNumber").value);
+    if (!n || n < 1 || n > TOTAL) {
+      toast("Enter a number from 1 to 360.");
+      return;
+    }
+    if (isPicked(n)) {
+      toast(`Number ${pad(n)} has already been picked.`);
+      return;
+    }
+    focusedNumber = n;
+    if (!visibleOrder.includes(n)) visibleOrder = [n, ...visibleOrder];
+    renderBoard();
+    const el = [...$("numberBoard").children].find(x => x.textContent === pad(n));
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+      el.focus();
+    }
+  }
+
+  function shuffle() {
+    for (let i = visibleOrder.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [visibleOrder[i], visibleOrder[j]] = [visibleOrder[j], visibleOrder[i]];
+    }
+    renderBoard();
+    toast("Number boxes shuffled. Prize assignments did not change.");
+  }
+
+  // Event Listeners
+  $("startBtn").addEventListener("click", () => {
+    $("boardPanel").scrollIntoView({ behavior: "smooth" });
+    $("searchNumber").focus();
   });
-  applyTitle();updateStats();renderBoard();
+
+  $("sheetBtn").addEventListener("click", () => {
+    const p = $("prizeSheetPanel");
+    p.hidden = !p.hidden;
+    if (!p.hidden) {
+      renderPrizeSheet();
+      p.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
+
+  $("fullscreenBtn").addEventListener("click", async () => {
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+      else await document.exitFullscreen();
+    } catch (e) {
+      toast("Full screen is not available in this browser.");
+    }
+  });
+
+  $("adminBtn").addEventListener("click", openAdmin);
+  $("loginBtn").addEventListener("click", unlockAdmin);
+  $("adminPasswordInput").addEventListener("keydown", e => { if (e.key === "Enter") unlockAdmin(); });
+  $("lockAdminBtn").addEventListener("click", lockAdmin);
+  $("editPrizesTab").addEventListener("click", () => showAdminTab("prizes"));
+  $("shareLinkTab").addEventListener("click", () => showAdminTab("share"));
+  $("settingsTab").addEventListener("click", () => showAdminTab("settings"));
+  $("dataTab").addEventListener("click", () => showAdminTab("data"));
+
+  $("applyPasteBtn").addEventListener("click", applySpreadsheetPaste);
+  $("clearPasteBtn").addEventListener("click", () => {
+    $("bulkPasteInput").value = "";
+    $("pasteStatus").textContent = "";
+  });
+
+  $("generateLinkBtn").addEventListener("click", generate360DayUrl);
+  $("copyLinkBtn").addEventListener("click", async () => {
+    const input = $("generatedUrlInput");
+    input.select();
+    try {
+      await navigator.clipboard.writeText(input.value);
+      toast("Unique URL copied to clipboard!");
+    } catch (e) {
+      document.execCommand("copy");
+      toast("Unique URL copied!");
+    }
+  });
+
+  $("saveTitleBtn").addEventListener("click", () => {
+    state.title = $("titleInput").value.trim() || "PALABUNUTAN!";
+    state.subtitle = $("subtitleInput").value.trim() || "Pick Your Lucky Number!";
+    saveState();
+    applyTitle();
+    toast("Game title and subtitle saved.");
+  });
+
+  $("changePasswordBtn").addEventListener("click", () => {
+    const current = $("currentPassword").value;
+    const newPass = $("newPassword").value;
+    const confirm = $("confirmPassword").value;
+    if (current !== state.password) {
+      toast("Current password is incorrect.");
+      return;
+    }
+    if (newPass.length < 4) {
+      toast("New password must be at least 4 characters.");
+      return;
+    }
+    if (newPass !== confirm) {
+      toast("New passwords do not match.");
+      return;
+    }
+    state.password = newPass;
+    saveState();
+    $("currentPassword").value = $("newPassword").value = $("confirmPassword").value = "";
+    toast("Administrator password changed.");
+  });
+
+  $("resetGameBtn").addEventListener("click", () => {
+    $("confirmOverlay").hidden = false;
+  });
+
+  $("confirmResetBtn").addEventListener("click", () => {
+    state.picked = [];
+    focusedNumber = null;
+    saveState();
+    renderBoard();
+    if (!$("prizeSheetPanel").hidden) renderPrizeSheet();
+    $("lastPick").textContent = "No number picked yet.";
+    $("confirmOverlay").hidden = true;
+    toast("Game reset. All numbers are available again.");
+  });
+
+  $("cancelResetBtn").addEventListener("click", () => {
+    $("confirmOverlay").hidden = true;
+  });
+
+  $("exportJsonBtn").addEventListener("click", () => downloadFile("palabunutan-backup.json", JSON.stringify(state, null, 2), "application/json"));
+  $("exportCsvBtn").addEventListener("click", exportCSV);
+  $("importBtn").addEventListener("click", () => $("importFile").click());
+
+  $("importFile").addEventListener("change", async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!Array.isArray(data.prizes) || data.prizes.length < 1) throw new Error("Invalid prize file");
+      state = {
+        title: typeof data.title === "string" ? data.title : "PALABUNUTAN!",
+        subtitle: typeof data.subtitle === "string" ? data.subtitle : "Pick Your Lucky Number!",
+        password: typeof data.password === "string" ? data.password : state.password,
+        prizes: Array.from({ length: TOTAL }, (_, i) => String(data.prizes[i] ?? "")),
+        picked: Array.isArray(data.picked) ? data.picked.filter(n => Number.isInteger(n) && n >= 1 && n <= TOTAL) : []
+      };
+      saveState();
+      applyTitle();
+      renderBoard();
+      renderPrizeEditor();
+      renderPrizeSheet();
+      $("titleInput").value = state.title;
+      $("subtitleInput").value = state.subtitle;
+      toast("Backup imported successfully.");
+    } catch (err) {
+      toast("Could not import. Please choose a valid Palabunutan JSON backup.");
+    }
+    e.target.value = "";
+  });
+
+  $("searchBtn").addEventListener("click", searchMain);
+  $("searchNumber").addEventListener("keydown", e => { if (e.key === "Enter") searchMain(); });
+  $("clearSearchBtn").addEventListener("click", () => {
+    visibleOrder = Array.from({ length: TOTAL }, (_, i) => i + 1);
+    focusedNumber = null;
+    renderBoard();
+  });
+  $("shuffleBtn").addEventListener("click", shuffle);
+
+  $("adminSearchBtn").addEventListener("click", () => {
+    const n = Number($("adminSearch").value);
+    if (!n || n < 1 || n > TOTAL) {
+      toast("Enter a number from 1 to 360.");
+      return;
+    }
+    renderPrizeEditor(String(n));
+  });
+  $("showAllAdminBtn").addEventListener("click", () => renderPrizeEditor());
+
+  $("closeRevealBtn").addEventListener("click", closeReveal);
+  $("closeRevealX").addEventListener("click", closeReveal);
+  $("revealOverlay").addEventListener("click", e => { if (e.target === $("revealOverlay")) closeReveal(); });
+  $("confirmOverlay").addEventListener("click", e => { if (e.target === $("confirmOverlay")) $("confirmOverlay").hidden = true; });
+
+  // Shared URL password gate handler
+  function handleSharedUnlock() {
+    if (!pendingSharedPayload) return;
+    const entered = $("sharedGatePassword").value;
+    const shared = pendingSharedPayload.data;
+    if (entered === shared.password) {
+      activeStorageKey = `${STORAGE_KEY}_shared_${pendingSharedPayload.token}`;
+      const existingProgress = loadState(activeStorageKey);
+      state = {
+        title: typeof shared.title === "string" ? shared.title : "PALABUNUTAN!",
+        subtitle: typeof shared.subtitle === "string" ? shared.subtitle : "Pick Your Lucky Number!",
+        password: String(shared.password),
+        prizes: Array.from({ length: TOTAL }, (_, i) => String(shared.prizes[i] ?? "")),
+        picked: existingProgress.picked
+      };
+      saveState();
+      applyTitle();
+      updateStats();
+      renderBoard();
+      $("sharedGateOverlay").hidden = true;
+      toast("Shared game unlocked!");
+    } else {
+      toast("Incorrect password for this shared link.");
+      $("sharedGatePassword").select();
+    }
+  }
+
+  $("sharedGateUnlockBtn").addEventListener("click", handleSharedUnlock);
+  $("sharedGatePassword").addEventListener("keydown", e => { if (e.key === "Enter") handleSharedUnlock(); });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      if (!$("revealOverlay").hidden) closeReveal();
+      if (!$("confirmOverlay").hidden) $("confirmOverlay").hidden = true;
+      return;
+    }
+    if (!$("revealOverlay").hidden || !$("confirmOverlay").hidden || !$("sharedGateOverlay").hidden) return;
+    const active = document.activeElement;
+    if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT")) return;
+    if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Enter"].includes(e.key)) return;
+    e.preventDefault();
+    const available = visibleOrder.filter(n => !isPicked(n));
+    if (!available.length) return;
+    let idx = focusedNumber ? available.indexOf(focusedNumber) : -1;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") idx = (idx + 1) % available.length;
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") idx = idx <= 0 ? available.length - 1 : idx - 1;
+    if (e.key === "Enter") {
+      if (focusedNumber && !isPicked(focusedNumber)) pickNumber(focusedNumber);
+      return;
+    }
+    focusedNumber = available[idx];
+    renderBoard();
+    const el = [...$("numberBoard").children].find(x => x.textContent === pad(focusedNumber));
+    if (el) el.scrollIntoView({ block: "nearest" });
+  });
+
+  // Initialize app
+  const sharedCheck = checkSharedUrl();
+  if (sharedCheck) {
+    if (sharedCheck.expired) {
+      $("sharedGateHeading").textContent = "⏳ Link Expired";
+      $("sharedGateDesc").textContent = "This 360-day Palabunutan link has expired. Ask the administrator to generate a new link.";
+      $("sharedGatePassword").hidden = true;
+      $("sharedGateUnlockBtn").hidden = true;
+      $("sharedGateOverlay").hidden = false;
+    } else if (sharedCheck.invalid) {
+      toast("Invalid shared game link. Loaded default board.");
+    } else if (sharedCheck.valid) {
+      pendingSharedPayload = sharedCheck;
+      const expDate = new Date(sharedCheck.data.exp).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+      $("sharedGateExpiry").textContent = `Valid until ${expDate}.`;
+      $("sharedGateOverlay").hidden = false;
+      setTimeout(() => $("sharedGatePassword").focus(), 50);
+    }
+  }
+
+  applyTitle();
+  updateStats();
+  renderBoard();
 })();
 </script>
 </body>
-</html>'''
-
-out = Path("/mnt/data/palabunutan_fixed.html")
-out.write_text(html, encoding="utf-8")
-print(f"Created fixed game: {out} ({out.stat().st_size:,} bytes)")
+</html>
