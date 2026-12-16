@@ -1,0 +1,510 @@
+from pathlib import Path
+
+html = r'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PALABUNUTAN! — Mimi's Sari-Sari Store</title>
+<style>
+:root{
+  --blue:#087bd5;--deep:#0756a4;--sky:#dff5ff;--yellow:#ffd84d;--red:#e94b45;
+  --brown:#713b1d;--cream:#fff8e8;--green:#43a86b;--pink:#ff8fba;--shadow:0 8px 24px #552b1830;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Trebuchet MS",Arial,sans-serif;color:#3d2417;background:
+ radial-gradient(circle at 10% 15%,#fff7bd 0 3px,transparent 4px),
+ linear-gradient(135deg,#b8edff,#fff2cb 55%,#ffe1b2);background-size:34px 34px,auto;min-height:100vh}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:12px;padding:11px 16px;font-weight:800;box-shadow:0 3px 0 #0002;transition:.15s}
+button:hover{filter:brightness(1.05);transform:translateY(-1px)}
+button:active{transform:translateY(1px);box-shadow:none}
+.primary{background:var(--blue);color:white}.yellow{background:var(--yellow);color:#56330d}.red{background:var(--red);color:white}
+.green{background:var(--green);color:white}.light{background:white;color:#57351e;border:2px solid #f1d6a6}
+.small{padding:7px 10px;font-size:.88rem}
+header{position:relative;margin:12px auto 14px;width:min(1500px,calc(100% - 24px));border:6px solid #a85c27;border-radius:22px;background:linear-gradient(#ffe4a4,#ffc86b);box-shadow:var(--shadow);overflow:hidden}
+.awning{height:20px;background:repeating-linear-gradient(90deg,#087bd5 0 65px,#fff 65px 130px);border-bottom:4px solid #a85c27}
+.header-inner{text-align:center;padding:15px 20px 18px;position:relative}
+.flags{position:absolute;top:12px;font-size:clamp(25px,4vw,46px);filter:drop-shadow(1px 2px 1px #754)}
+.flag-left{left:20px}.flag-right{right:20px}
+h1{margin:0;color:#075eb6;font-size:clamp(2rem,5vw,4.5rem);line-height:1.02;text-shadow:3px 4px 0 white,-1px -1px 0 white}
+.subtitle{margin:8px 0 0;font-weight:900;color:#743a17;font-size:clamp(1rem,2vw,1.45rem)}
+.mascot{font-size:clamp(30px,4vw,48px);display:inline-block;vertical-align:middle;margin-right:8px}
+main{width:min(1500px,calc(100% - 24px));margin:0 auto 30px}
+.toolbar,.stats,.panel{background:#fffaf0eF;border:3px solid #c98242;border-radius:17px;box-shadow:var(--shadow);padding:13px;margin-bottom:13px}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;justify-content:center}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{background:#fff0c6;border:2px dashed #d99b42;border-radius:12px;text-align:center;padding:9px}
+.stat b{display:block;font-size:clamp(1.25rem,3vw,2rem);color:#075eb6}
+.stat span{font-size:.86rem;font-weight:800}
+.game-layout{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;align-items:start}
+.board-panel{background:#fffaf0;border:4px solid #a85c27;border-radius:18px;padding:13px;box-shadow:var(--shadow)}
+.section-title{margin:0 0 10px;color:#743a17;font-size:1.2rem}
+.board-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.board-tools input{min-width:130px;flex:1}
+input,textarea,select{border:2px solid #e3bc83;border-radius:9px;padding:9px;background:white;color:#382416;min-width:0}
+.number-board{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;max-height:64vh;overflow:auto;padding:4px}
+.number{min-width:0;aspect-ratio:1.25;background:linear-gradient(#fff,#ffe4a3);border:2px solid #d28a3f;color:#6a3518;border-radius:9px;padding:2px;font-weight:900;font-size:clamp(.7rem,1.15vw,1rem);box-shadow:0 3px 0 #a85c27;position:relative}
+.number:hover{background:#ffdc62}
+.number.selected{background:#b7b7b7;color:#555;border-color:#888;box-shadow:none;cursor:not-allowed;opacity:.85}
+.number.selected:after{content:"✓";position:absolute;right:3px;top:0;color:#16844a;font-size:.8em}
+.number.focused{outline:4px solid #087bd5;outline-offset:1px}
+.side-panel{display:flex;flex-direction:column;gap:12px}
+.store-card{background:linear-gradient(#ffe8b2,#ffc86b);border:3px solid #a85c27;border-radius:17px;padding:12px;text-align:center;box-shadow:var(--shadow)}
+.cat{font-size:68px;line-height:1.1}
+.snacks{font-size:2rem;line-height:1.6;letter-spacing:4px}
+.store-card p{margin:5px 0;font-weight:800}
+.hint{font-size:.9rem;color:#79502e;line-height:1.4}
+.panel h2{margin:0 0 12px;color:#075eb6}
+.panel[hidden],.modal[hidden]{display:none!important}
+.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:9px;font-weight:800;font-size:.92rem}
+.field input{width:100%}
+.table-wrap{max-height:55vh;overflow:auto;border:1px solid #e4c79d;border-radius:10px}
+.prize-table{border-collapse:collapse;width:100%;background:white}
+.prize-table th,.prize-table td{border-bottom:1px solid #f0dfc6;padding:6px;text-align:left}
+.prize-table th{position:sticky;top:0;background:#ffe2a3;z-index:1}
+.prize-table input{width:100%;padding:7px}
+.prize-table td:first-child{font-weight:900;width:72px}
+.prize-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.prize-chip{background:#fff0c6;border:1px solid #dfa75d;border-radius:8px;padding:7px;text-align:center;min-width:0}
+.prize-chip b{display:block;color:#075eb6}
+.prize-chip span{font-size:.78rem;overflow-wrap:anywhere}
+.overlay{position:fixed;inset:0;background:#241409c9;display:flex;align-items:center;justify-content:center;padding:18px;z-index:20}
+.modal{width:min(600px,100%);background:linear-gradient(#fff8e8,#ffe1a0);border:6px solid #a85c27;border-radius:24px;padding:24px;text-align:center;box-shadow:0 20px 70px #0008;position:relative}
+.modal h2{font-size:clamp(1.4rem,4vw,2.4rem);color:#075eb6;margin:0 0 8px}
+.reveal-number{font-size:clamp(3rem,10vw,6rem);font-weight:1000;color:#e94b45;text-shadow:3px 4px 0 white}
+.prize-result{font-size:clamp(1.5rem,5vw,3rem);font-weight:1000;color:#713b1d;overflow-wrap:anywhere;margin:12px 0 20px}
+.modal-actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+.close-x{position:absolute;right:12px;top:10px;background:transparent;box-shadow:none;font-size:1.5rem;padding:3px 8px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#2f261e;color:white;padding:10px 16px;border-radius:10px;z-index:50;box-shadow:var(--shadow);display:none}
+footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.85rem}
+.fullscreen-note{font-size:.8rem;color:#79502e}
+@media(max-width:950px){.game-layout{grid-template-columns:1fr}.side-panel{display:grid;grid-template-columns:1fr 1fr}.number-board{grid-template-columns:repeat(10,minmax(0,1fr))}}
+@media(max-width:600px){.flags{position:static;display:inline-block;margin:0 10px}.header-inner{padding:10px}.stats{grid-template-columns:repeat(2,1fr)}.number-board{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.side-panel{grid-template-columns:1fr}.admin-grid{grid-template-columns:1fr}.prize-grid{grid-template-columns:repeat(3,1fr)}.toolbar button{flex:1}.board-tools button{flex:1}}
+@media print{body{background:white}.toolbar,.side-panel,footer{display:none}.game-layout{display:block}.board-panel{box-shadow:none}.number-board{max-height:none;overflow:visible}}
+</style>
+</head>
+<body>
+<header>
+  <div class="awning"></div>
+  <div class="header-inner">
+    <span class="flags flag-left" aria-label="Philippine flag">🇵🇭</span>
+    <span class="flags flag-right" aria-label="Taiwan flag">🇹🇼</span>
+    <h1 id="gameTitle">PALABUNUTAN!</h1>
+    <div class="subtitle" id="gameSubtitle"><span class="mascot">🐱</span> Mimi's Sari-Sari Store · Pick Your Lucky Number!</div>
+  </div>
+</header>
+
+<main>
+  <section class="toolbar" aria-label="Game controls">
+    <button class="primary" id="startBtn">▶ Start / Play</button>
+    <button class="yellow" id="sheetBtn">🎁 View Prize Sheet</button>
+    <button class="light" id="fullscreenBtn">⛶ Full Screen</button>
+    <button class="light" id="adminBtn">⚙ Admin Settings</button>
+  </section>
+
+  <section class="stats">
+    <div class="stat"><b>360</b><span>Total Numbers</span></div>
+    <div class="stat"><b id="pickedCount">0</b><span>Numbers Picked</span></div>
+    <div class="stat"><b id="remainingCount">360</b><span>Numbers Remaining</span></div>
+    <div class="stat"><b id="assignedCount">360</b><span>Prize Assignments</span></div>
+  </section>
+
+  <div class="game-layout">
+    <section class="board-panel">
+      <h2 class="section-title">🎟️ Choose a Number — 001 to 360</h2>
+      <div class="board-tools">
+        <input id="searchNumber" type="number" min="1" max="360" placeholder="Search number (1–360)" aria-label="Search number">
+        <button class="light small" id="searchBtn">Find</button>
+        <button class="light small" id="shuffleBtn">🔀 Shuffle</button>
+        <button class="light small" id="clearSearchBtn">Show All</button>
+      </div>
+      <div class="number-board" id="numberBoard" aria-label="360 numbered game board"></div>
+      <p class="fullscreen-note">Teacher-operated game: students choose a number aloud; the teacher selects it on the screen. Already-picked numbers are marked ✓.</p>
+    </section>
+
+    <aside class="side-panel">
+      <div class="store-card">
+        <div class="cat">🐱</div>
+        <h2 style="margin:4px 0;color:#743a17">Welcome to Mimi's!</h2>
+        <div class="snacks">🍬 🍪 🍟</div>
+        <p>Chips · Cookies · Candy · Sweets & More!</p>
+        <p class="hint">Pick your lucky number and let's see what you get!</p>
+      </div>
+      <div class="store-card">
+        <h2 style="margin:0;color:#743a17">Bunot-Bunot Board</h2>
+        <div style="font-size:46px;margin:8px">🎁 🎉 🎁</div>
+        <p id="lastPick">No number picked yet.</p>
+        <p class="hint">Every number has one fixed prize. Good luck!</p>
+      </div>
+    </aside>
+  </div>
+
+  <section class="panel" id="prizeSheetPanel" hidden>
+    <h2>🎁 Prize Sheet — All 360 Numbers</h2>
+    <p class="hint">This is the digital bunutan reference sheet. The prize assigned to each number is the prize revealed when that number is picked.</p>
+    <div class="prize-grid" id="prizeGrid"></div>
+  </section>
+
+  <section class="panel" id="adminPanel" hidden>
+    <h2>🔐 Admin Settings</h2>
+    <div id="adminLogin">
+      <p>Enter the administrator password to edit the game.</p>
+      <div style="display:flex;gap:8px;max-width:420px">
+        <input id="adminPasswordInput" type="password" placeholder="Admin password" autocomplete="current-password" style="flex:1">
+        <button class="primary" id="loginBtn">Unlock</button>
+      </div>
+      <p class="hint">Initial password: <b>1234</b>. Change it after your first login. This simple password gate prevents casual access; it is not high-security protection.</p>
+    </div>
+
+    <div id="adminContent" hidden>
+      <div class="toolbar" style="padding:0;border:0;box-shadow:none;justify-content:flex-start">
+        <button class="light small" id="editPrizesTab">Edit Prizes</button>
+        <button class="light small" id="settingsTab">Game Settings</button>
+        <button class="light small" id="dataTab">Import / Export</button>
+        <button class="red small" id="lockAdminBtn">Lock Admin</button>
+      </div>
+
+      <div id="prizeEditor">
+        <h3>Edit the 360 Prize Assignments</h3>
+        <p class="hint">Edit any prize below. Changes are saved automatically in this browser. A blank prize will reveal “Prize to be announced!”.</p>
+        <div class="board-tools">
+          <input id="adminSearch" type="number" min="1" max="360" placeholder="Find number to edit">
+          <button class="light small" id="adminSearchBtn">Find</button>
+          <button class="light small" id="showAllAdminBtn">Show All</button>
+        </div>
+        <div class="table-wrap">
+          <table class="prize-table">
+            <thead><tr><th>Number</th><th>Assigned prize / word / price</th></tr></thead>
+            <tbody id="prizeEditorBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="settingsEditor" hidden>
+        <h3>Game Appearance & Password</h3>
+        <div class="admin-grid">
+          <label class="field">Game title
+            <input id="titleInput" maxlength="60" placeholder="PALABUNUTAN!">
+          </label>
+          <label class="field">Subtitle
+            <input id="subtitleInput" maxlength="100" placeholder="Pick Your Lucky Number!">
+          </label>
+        </div>
+        <button class="primary" id="saveTitleBtn">Save Game Title</button>
+        <hr style="border:0;border-top:1px solid #e3c99f;margin:18px 0">
+        <h3>Change Administrator Password</h3>
+        <div class="admin-grid">
+          <label class="field">Current password<input id="currentPassword" type="password"></label>
+          <label class="field">New password<input id="newPassword" type="password"></label>
+          <label class="field">Confirm new password<input id="confirmPassword" type="password"></label>
+        </div>
+        <button class="primary" id="changePasswordBtn">Change Password</button>
+        <hr style="border:0;border-top:1px solid #e3c99f;margin:18px 0">
+        <h3>Game Progress</h3>
+        <p class="hint">Resetting makes all 360 numbers available again. It does not delete the prize assignments or title.</p>
+        <button class="red" id="resetGameBtn">↻ Reset Picked Numbers</button>
+      </div>
+
+      <div id="dataEditor" hidden>
+        <h3>Import / Export Prize Assignments</h3>
+        <p class="hint">Export a backup before changing your prize sheet. JSON includes the title, subtitle, prizes, and picked-number status. CSV contains number and prize columns.</p>
+        <div class="toolbar" style="padding:0;border:0;box-shadow:none;justify-content:flex-start">
+          <button class="green" id="exportJsonBtn">Export JSON Backup</button>
+          <button class="green" id="exportCsvBtn">Export CSV Prize Sheet</button>
+          <button class="light" id="importBtn">Import JSON</button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+        <p class="hint">Importing JSON replaces the current title, prizes, and picked status. This cannot be undone unless you have an export backup.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>PALABUNUTAN! · A classroom-friendly digital bunot-bunot game · Made for the big screen 🐱</footer>
+
+<div class="overlay" id="revealOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="revealHeading">
+    <button class="close-x" id="closeRevealX" aria-label="Close">×</button>
+    <h2 id="revealHeading">YOUR LUCKY NUMBER!</h2>
+    <div class="reveal-number" id="revealedNumber">001</div>
+    <div style="font-size:1.1rem;font-weight:900;color:#9a5725">YOUR PRIZE IS...</div>
+    <div class="prize-result" id="revealedPrize">₱10.00</div>
+    <div class="modal-actions">
+      <button class="yellow" id="closeRevealBtn">Continue</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="confirmOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <h2>Reset the Game?</h2>
+    <p>This will make all 360 numbers available again. Your prize assignments will stay saved.</p>
+    <div class="modal-actions">
+      <button class="red" id="confirmResetBtn">Yes, Reset Game</button>
+      <button class="light" id="cancelResetBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  "use strict";
+  const TOTAL = 360;
+  const STORAGE_KEY = "palabunutan_mimi_v1";
+  const DEFAULT_PRIZE = "Prize to be announced!";
+  const $ = id => document.getElementById(id);
+  const defaultPrizes = Array.from({length:TOTAL}, () => "");
+  let state = loadState();
+  let adminUnlocked = false;
+  let visibleOrder = Array.from({length:TOTAL}, (_,i)=>i+1);
+  let focusedNumber = null;
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const saved = JSON.parse(raw);
+        return {
+          title: typeof saved.title==="string" ? saved.title : "PALABUNUTAN!",
+          subtitle: typeof saved.subtitle==="string" ? saved.subtitle : "Mimi's Sari-Sari Store · Pick Your Lucky Number!",
+          password: typeof saved.password==="string" ? saved.password : "1234",
+          prizes: Array.isArray(saved.prizes) ? Array.from({length:TOTAL},(_,i)=>String(saved.prizes[i] ?? "")) : defaultPrizes.slice(),
+          picked: Array.isArray(saved.picked) ? saved.picked.filter(n=>Number.isInteger(n)&&n>=1&&n<=TOTAL) : []
+        };
+      }
+    }catch(e){console.warn("Could not load saved game data",e)}
+    return {title:"PALABUNUTAN!",subtitle:"Mimi's Sari-Sari Store · Pick Your Lucky Number!",password:"1234",prizes:defaultPrizes.slice(),picked:[]};
+  }
+  function saveState(){
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}
+    catch(e){toast("Could not save. Your browser storage may be full.");}
+    updateStats();
+  }
+  function toast(message){
+    const el=$("toast");el.textContent=message;el.style.display="block";
+    clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display="none",2600);
+  }
+  function pad(n){return String(n).padStart(3,"0")}
+  function isPicked(n){return state.picked.includes(n)}
+  function updateStats(){
+    $("pickedCount").textContent=state.picked.length;
+    $("remainingCount").textContent=TOTAL-state.picked.length;
+    $("assignedCount").textContent=state.prizes.filter(p=>p.trim()!=="").length;
+  }
+  function applyTitle(){
+    $("gameTitle").textContent=state.title || "PALABUNUTAN!";
+    $("gameSubtitle").innerHTML='<span class="mascot">🐱</span> '+escapeHtml(state.subtitle || "Pick Your Lucky Number!");
+    document.title=(state.title || "PALABUNUTAN!")+" — Mimi's Sari-Sari Store";
+  }
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+  function renderBoard(){
+    const board=$("numberBoard");board.innerHTML="";
+    visibleOrder.forEach(n=>{
+      const b=document.createElement("button");
+      b.className="number"+(isPicked(n)?" selected":"")+(focusedNumber===n?" focused":"");
+      b.textContent=pad(n);b.type="button";
+      b.disabled=isPicked(n);
+      b.setAttribute("aria-label",`Number ${n}${isPicked(n)?", already picked":""}`);
+      b.addEventListener("click",()=>pickNumber(n));
+      board.appendChild(b);
+    });
+  }
+  function renderPrizeSheet(){
+    const grid=$("prizeGrid");grid.innerHTML="";
+    for(let n=1;n<=TOTAL;n++){
+      const div=document.createElement("div");div.className="prize-chip";
+      const b=document.createElement("b");b.textContent=pad(n);
+      const s=document.createElement("span");s.textContent=state.prizes[n-1].trim()||"—";
+      div.append(b,s);grid.appendChild(div);
+    }
+  }
+  function renderPrizeEditor(filter=""){
+    const body=$("prizeEditorBody");body.innerHTML="";
+    const wanted=filter?Number(filter):null;
+    for(let n=1;n<=TOTAL;n++){
+      if(wanted && n!==wanted)continue;
+      const tr=document.createElement("tr");
+      const tdNum=document.createElement("td");tdNum.textContent=pad(n);
+      const tdInput=document.createElement("td");
+      const input=document.createElement("input");input.type="text";input.maxLength=120;
+      input.value=state.prizes[n-1];input.placeholder="Enter prize, price, word, or message";
+      input.setAttribute("aria-label",`Prize for number ${n}`);
+      input.addEventListener("input",()=>{state.prizes[n-1]=input.value;saveState();});
+      tdInput.appendChild(input);tr.append(tdNum,tdInput);body.appendChild(tr);
+    }
+  }
+  function pickNumber(n){
+    if(!Number.isInteger(n)||n<1||n>TOTAL||isPicked(n))return;
+    state.picked.push(n);saveState();renderBoard();
+    const prize=state.prizes[n-1].trim()||DEFAULT_PRIZE;
+    $("revealedNumber").textContent=pad(n);
+    $("revealedPrize").textContent=prize;
+    $("revealOverlay").hidden=false;
+    $("lastPick").textContent=`Last pick: #${pad(n)} — ${prize}`;
+    focusedNumber=n;
+    try{
+      const ctx=new (window.AudioContext||window.webkitAudioContext)();
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.type="sine";osc.frequency.setValueAtTime(660,ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(990,ctx.currentTime+.16);
+      gain.gain.setValueAtTime(.12,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.28);
+      osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.28);
+      osc.onended=()=>ctx.close();
+    }catch(e){}
+    if($("prizeSheetPanel").hidden===false)renderPrizeSheet();
+  }
+  function closeReveal(){$("revealOverlay").hidden=true;renderBoard();}
+  function openAdmin(){
+    $("adminPanel").hidden=false;
+    $("adminPanel").scrollIntoView({behavior:"smooth",block:"start"});
+    $("adminLogin").hidden=adminUnlocked;
+    $("adminContent").hidden=!adminUnlocked;
+    if(!adminUnlocked){$("adminPasswordInput").value="";$("adminPasswordInput").focus();}
+  }
+  function unlockAdmin(){
+    if($("adminPasswordInput").value===state.password){
+      adminUnlocked=true;$("adminLogin").hidden=true;$("adminContent").hidden=false;
+      renderPrizeEditor();$("titleInput").value=state.title;$("subtitleInput").value=state.subtitle;
+      showAdminTab("prizes");toast("Admin settings unlocked.");
+    }else{toast("Incorrect password. Please try again.");$("adminPasswordInput").select();}
+  }
+  function lockAdmin(){
+    adminUnlocked=false;$("adminContent").hidden=true;$("adminLogin").hidden=false;
+    $("adminPasswordInput").value="";toast("Admin settings locked.");
+  }
+  function showAdminTab(tab){
+    $("prizeEditor").hidden=tab!=="prizes";
+    $("settingsEditor").hidden=tab!=="settings";
+    $("dataEditor").hidden=tab!=="data";
+  }
+  function downloadFile(filename,content,type){
+    const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");a.href=url;a.download=filename;a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  function csvEscape(value){return '"'+String(value).replace(/"/g,'""')+'"';}
+  function exportCSV(){
+    const rows=[["Number","Prize"]];
+    for(let n=1;n<=TOTAL;n++)rows.push([pad(n),state.prizes[n-1]]);
+    downloadFile("palabunutan-prizes.csv",rows.map(r=>r.map(csvEscape).join(",")).join("\r\n"),"text/csv;charset=utf-8");
+  }
+  function searchMain(){
+    const n=Number($("searchNumber").value);
+    if(!n||n<1||n>TOTAL){toast("Enter a number from 1 to 360.");return;}
+    if(isPicked(n)){toast(`Number ${pad(n)} has already been picked.`);return;}
+    focusedNumber=n;visibleOrder=visibleOrder.includes(n)?visibleOrder:[n,...visibleOrder];
+    renderBoard();const el=[...$("numberBoard").children].find(x=>x.textContent===pad(n));
+    if(el){el.scrollIntoView({behavior:"smooth",block:"center",inline:"center"});el.focus();}
+  }
+  function shuffle(){
+    for(let i=visibleOrder.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[visibleOrder[i],visibleOrder[j]]=[visibleOrder[j],visibleOrder[i]];}
+    renderBoard();toast("Number boxes shuffled. Prize assignments did not change.");
+  }
+
+  $("startBtn").addEventListener("click",()=>{document.querySelector(".board-panel").scrollIntoView({behavior:"smooth"});$("searchNumber").focus();});
+  $("sheetBtn").addEventListener("click",()=>{
+    const p=$("prizeSheetPanel");p.hidden=!p.hidden;
+    if(!p.hidden){renderPrizeSheet();p.scrollIntoView({behavior:"smooth",block:"start"});}
+  });
+  $("fullscreenBtn").addEventListener("click",async()=>{
+    try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}
+    catch(e){toast("Full screen is not available in this browser.");}
+  });
+  $("adminBtn").addEventListener("click",openAdmin);
+  $("loginBtn").addEventListener("click",unlockAdmin);
+  $("adminPasswordInput").addEventListener("keydown",e=>{if(e.key==="Enter")unlockAdmin();});
+  $("lockAdminBtn").addEventListener("click",lockAdmin);
+  $("editPrizesTab").addEventListener("click",()=>showAdminTab("prizes"));
+  $("settingsTab").addEventListener("click",()=>showAdminTab("settings"));
+  $("dataTab").addEventListener("click",()=>showAdminTab("data"));
+  $("saveTitleBtn").addEventListener("click",()=>{
+    state.title=$("titleInput").value.trim()||"PALABUNUTAN!";
+    state.subtitle=$("subtitleInput").value.trim()||"Pick Your Lucky Number!";
+    saveState();applyTitle();toast("Game title and subtitle saved.");
+  });
+  $("changePasswordBtn").addEventListener("click",()=>{
+    const current=$("currentPassword").value,newPass=$("newPassword").value,confirm=$("confirmPassword").value;
+    if(current!==state.password){toast("Current password is incorrect.");return;}
+    if(newPass.length<4){toast("New password must be at least 4 characters.");return;}
+    if(newPass!==confirm){toast("New passwords do not match.");return;}
+    state.password=newPass;saveState();
+    $("currentPassword").value=$("newPassword").value=$("confirmPassword").value="";
+    toast("Administrator password changed.");
+  });
+  $("resetGameBtn").addEventListener("click",()=>$("confirmOverlay").hidden=false);
+  $("confirmResetBtn").addEventListener("click",()=>{
+    state.picked=[];saveState();renderBoard();$("lastPick").textContent="No number picked yet.";
+    $("confirmOverlay").hidden=true;toast("Game reset. All numbers are available again.");
+  });
+  $("cancelResetBtn").addEventListener("click",()=>$("confirmOverlay").hidden=true);
+  $("exportJsonBtn").addEventListener("click",()=>downloadFile("palabunutan-backup.json",JSON.stringify(state,null,2),"application/json"));
+  $("exportCsvBtn").addEventListener("click",exportCSV);
+  $("importBtn").addEventListener("click",()=>$("importFile").click());
+  $("importFile").addEventListener("change",async e=>{
+    const file=e.target.files[0];if(!file)return;
+    try{
+      const data=JSON.parse(await file.text());
+      if(!Array.isArray(data.prizes)||data.prizes.length<1)throw new Error("Invalid prize file");
+      state={
+        title:typeof data.title==="string"?data.title:"PALABUNUTAN!",
+        subtitle:typeof data.subtitle==="string"?data.subtitle:"Pick Your Lucky Number!",
+        password:typeof data.password==="string"?data.password:state.password,
+        prizes:Array.from({length:TOTAL},(_,i)=>String(data.prizes[i]??"")),
+        picked:Array.isArray(data.picked)?data.picked.filter(n=>Number.isInteger(n)&&n>=1&&n<=TOTAL):[]
+      };
+      saveState();applyTitle();renderBoard();renderPrizeEditor();renderPrizeSheet();
+      $("titleInput").value=state.title;$("subtitleInput").value=state.subtitle;
+      toast("Backup imported successfully.");
+    }catch(err){toast("Could not import. Please choose a valid Palabunutan JSON backup.");}
+    e.target.value="";
+  });
+  $("searchBtn").addEventListener("click",searchMain);
+  $("searchNumber").addEventListener("keydown",e=>{if(e.key==="Enter")searchMain();});
+  $("clearSearchBtn").addEventListener("click",()=>{visibleOrder=Array.from({length:TOTAL},(_,i)=>i+1);focusedNumber=null;renderBoard();});
+  $("shuffleBtn").addEventListener("click",shuffle);
+  $("adminSearchBtn").addEventListener("click",()=>{
+    const n=Number($("adminSearch").value);
+    if(!n||n<1||n>TOTAL){toast("Enter a number from 1 to 360.");return;}
+    renderPrizeEditor(String(n));
+  });
+  $("showAllAdminBtn").addEventListener("click",()=>renderPrizeEditor());
+  $("closeRevealBtn").addEventListener("click",closeReveal);
+  $("closeRevealX").addEventListener("click",closeReveal);
+  $("revealOverlay").addEventListener("click",e=>{if(e.target===$("revealOverlay"))closeReveal();});
+  $("confirmOverlay").addEventListener("click",e=>{if(e.target===$("confirmOverlay"))$("confirmOverlay").hidden=true;});
+
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Escape"){
+      if(!$("revealOverlay").hidden)closeReveal();
+      if(!$("confirmOverlay").hidden)$("confirmOverlay").hidden=true;
+      return;
+    }
+    if(!$("revealOverlay").hidden||!$("confirmOverlay").hidden===false)return;
+    const active=document.activeElement;
+    if(active&&(active.tagName==="INPUT"||active.tagName==="TEXTAREA"||active.tagName==="SELECT"))return;
+    if(!["ArrowRight","ArrowLeft","ArrowDown","ArrowUp","Enter"].includes(e.key))return;
+    e.preventDefault();
+    const available=visibleOrder.filter(n=>!isPicked(n));
+    if(!available.length)return;
+    let idx=focusedNumber?available.indexOf(focusedNumber):-1;
+    if(e.key==="ArrowRight"||e.key==="ArrowDown")idx=(idx+1)%available.length;
+    if(e.key==="ArrowLeft"||e.key==="ArrowUp")idx=(idx<=0?available.length-1:idx-1);
+    if(e.key==="Enter"){if(focusedNumber&&!isPicked(focusedNumber))pickNumber(focusedNumber);return;}
+    focusedNumber=available[idx];renderBoard();
+    const el=[...$("numberBoard").children].find(x=>x.textContent===pad(focusedNumber));
+    if(el)el.scrollIntoView({block:"nearest"});
+  });
+
+  applyTitle();updateStats();renderBoard();
+})();
+</script>
+</body>
+</html>'''
+
+out = Path("/mnt/data/palabunutan.html")
+out.write_text(html, encoding="utf-8")
+print(f"Created {out} ({out.stat().st_size:,} bytes)")
