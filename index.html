@@ -10,7 +10,7 @@
   --brown:#713b1d;--cream:#fff8e8;--green:#43a86b;--pink:#ff8fba;--shadow:0 8px 24px #552b1830;
 }
 *{box-sizing:border-box}
-body{margin:0;font-family:"Trebuchet MS",Arial,sans-serif;color:#3d2417;background:
+body{margin:0;font-family:"Chalkboard","Chalkboard SE","Comic Sans MS","Comic Sans",cursive,sans-serif;color:#3d2417;background:
  radial-gradient(circle at 10% 15%,#fff7bd 0 3px,transparent 4px),
  linear-gradient(135deg,#b8edff,#fff2cb 55%,#ffe1b2);background-size:34px 34px,auto;min-height:100vh}
 button,input,select,textarea{font:inherit}
@@ -240,7 +240,7 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
 
 <div class="overlay" id="welcomeOverlay" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="welcomeHeading">
-    <h2 id="welcomeHeading">Marie's Creative Classroom * Digital Palabunutan</h2>
+    <h2 id="welcomeHeading">Marie's Creative Classroom Digital Palabunutan</h2>
     <p>How would you like to start today?</p>
     <div class="welcome-choices">
       <button class="primary" id="welcomeCreateNewBtn" type="button">✨ Create New</button>
@@ -341,7 +341,6 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
   }
 
   function playBunotSound() {
-    // Cheerful fanfare chime for every bunot pick
     playTone(523.25, 0.00, 0.16, "triangle", 0.16);
     playTone(659.25, 0.10, 0.16, "triangle", 0.16);
     playTone(783.99, 0.20, 0.20, "triangle", 0.17);
@@ -358,7 +357,6 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     return Math.min(MAX_NUMBERS, num);
   }
 
-  // Base64URL helpers supporting full Unicode text
   function encodePayload(obj) {
     const json = JSON.stringify(obj);
     const bytes = new TextEncoder().encode(json);
@@ -471,10 +469,6 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     $("assignedCount").textContent = state.prizes.slice(0, state.totalNumbers).filter(p => p.trim() !== "").length;
   }
 
-  function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  }
-
   function applyTitle() {
     $("gameTitle").textContent = state.title || "PALABUNUTAN!";
     $("gameSubtitle").textContent = state.subtitle || "Pick Your Lucky Number!";
@@ -563,7 +557,6 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     }
   }
 
-  // Parse pasted spreadsheet data (TSV from Excel/Google Sheets or newline-separated list)
   function applySpreadsheetPaste() {
     const raw = $("bulkPasteInput").value;
     if (!raw.trim()) {
@@ -825,7 +818,6 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     toast(`Settings saved! Active range: 1 to ${rawTotal}.`);
   }
 
-  // Welcome modal handlers
   $("welcomeCreateNewBtn").addEventListener("click", () => {
     activeStorageKey = STORAGE_KEY;
     adminUnlocked = false;
@@ -880,7 +872,6 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     openSharedGate(parsed);
   });
 
-  // Main Toolbar: Digital Number & Prize Sheet toggles
   $("digitalNumBtn").addEventListener("click", () => {
     playTapSound(true);
     const board = $("boardPanel");
@@ -1104,7 +1095,6 @@ footer{text-align:center;padding:12px;color:#76502e;font-weight:700;font-size:.8
     if (el) el.scrollIntoView({ block: "nearest" });
   });
 
-  // Initialize app
   applyTitle();
   syncRangeControls();
   updateStats();
